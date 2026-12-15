@@ -358,6 +358,7 @@ export default function ChatWindow({
                     key={msg.id}
                     message={msg}
                     isOwn={msg.senderId === currentUserId}
+                    isGroup={isGroup}
                     isFirstInCluster={isFirstInCluster}
                     onReply={onReply}
                     onEdit={onEdit}

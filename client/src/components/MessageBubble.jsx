@@ -49,6 +49,7 @@ function normalizeReactions(reactions) {
 export default function MessageBubble({
   message,
   isOwn,
+  isGroup = false,
   isFirstInCluster = true,
   onReply,
   onEdit,
@@ -158,7 +159,7 @@ export default function MessageBubble({
                 : "bg-[var(--msg-in-bg)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)]"
             }`}
           >
-            {!isOwn && isFirstInCluster && (
+            {isGroup && !isOwn && isFirstInCluster && (
               <p className="text-xs font-semibold text-[var(--text-primary)] mb-1 truncate">
                 {message.senderName}
               </p>
