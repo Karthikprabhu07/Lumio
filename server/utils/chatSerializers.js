@@ -1,0 +1,184 @@
+import { getInitials } from "./userHelpers.js";
+import { formatShortTime } from "./chatHelpers.js";
+
+export const formatMessage = (msgDoc, currentUserId, participantCount = 2) => {
+  if (!msgDoc) return null;
+  const msg = typeof msgDoc.toObject === "function" ? msgDoc.toObject() : msgDoc;
+
+  const senderObj = msg.sender && typeof msg.sender === "object" ? msg.sender : null;
+  const senderId = senderObj?._id ? senderObj._id.toString() : String(msg.sender);
+  const senderName = senderObj?.name || "Unknown User";
+
+  const readByIds = (msg.readBy || []).map((id) => id.toString());
+  const deliveredIds = (msg.deliveredTo || []).map((id) => id.toString());
+
+  let status = "sent";
+  const othersReadCount = readByIds.filter((id) => id !== senderId).length;
+  const othersDeliveredCount = deliveredIds.filter((id) => id !== senderId).length;
+
+  if (othersReadCount > 0 || (participantCount <= 1 && readByIds.includes(senderId))) {
+    status = "read";
+  } else if (othersDeliveredCount > 0) {
+    status = "delivered";
+  }
+
+  let replyTo = null;
+  if (msg.replyTo && typeof msg.replyTo === "object") {
+    const replySender =
+      msg.replyTo.sender && typeof msg.replyTo.sender === "object"
+        ? msg.replyTo.sender.name
+        : "User";
+    replyTo = {
+      id: msg.replyTo._id?.toString(),
+      senderName: replySender,
+      content: msg.replyTo.deleted ? "Message deleted" : msg.replyTo.content || "Attachment",
+    };
+  }
+
+  const hasAttachment = Boolean(msg.attachment && (msg.attachment.url || msg.attachment.name));
+
+  return {
+    id: msg._id.toString(),
+    conversationId: msg.conversation?.toString(),
+    senderId,
+    senderName,
+    senderInitials: getInitials(senderName),
+    content: msg.content || "",
+    type: msg.type || "text",
+    timestamp: formatShortTime(msg.createdAt),
+    createdAt: msg.createdAt,
+    status,
+    edited: Boolean(msg.edited),
+    editedAt: msg.editedAt || null,
+    ...(replyTo && { replyTo }),
+    ...(hasAttachment && {
+      attachment: {
+        type: msg.attachment.type,
+        url: msg.attachment.url,
+        name: msg.attachment.name,
+        size: msg.attachment.size,
+      },
+    }),
+    isOwn: currentUserId ? senderId === currentUserId.toString() : false,
+  };
+};
+
+export const formatConversation = (
+  convDoc,
+  currentUserId,
+  { mutualGroups = [], sharedMedia = [], sharedFiles = [] } = {}
+) => {
+  if (!convDoc) return null;
+  const conv = typeof convDoc.toObject === "function" ? convDoc.toObject() : convDoc;
+  const meId = currentUserId.toString();
+
+  const participants = (conv.participants || []).map((p) => {
+    const obj = typeof p === "object" ? p : { _id: p, name: "User", username: "user" };
+    const id = obj._id.toString();
+    return {
+      id,
+      name: obj.name || "Unknown User",
+      username: obj.username || "user",
+      handle: `@${obj.username || "user"}`,
+      initials: getInitials(obj.name || "User"),
+      online: obj.presence === "online",
+      presence: obj.presence || "offline",
+      bio: obj.bio || "",
+      email: obj.email || "",
+      avatar: obj.avatar || { url: "", publicId: "" },
+    };
+  });
+
+  const adminIds = new Set((conv.admins || []).map((a) => (a._id || a).toString()));
+  const mutedIds = new Set((conv.mutedBy || []).map((m) => (m._id || m).toString()));
+
+  let unread = 0;
+  if (conv.unreadCounts instanceof Map) {
+    unread = conv.unreadCounts.get(meId) || 0;
+  } else if (conv.unreadCounts && typeof conv.unreadCounts === "object") {
+    unread = conv.unreadCounts[meId] || 0;
+  }
+
+  let lastMessageText = "No messages yet";
+  if (conv.lastMessage && typeof conv.lastMessage === "object" && !conv.lastMessage.deleted) {
+    const lm = conv.lastMessage;
+    const lmText = lm.content || (lm.attachment?.name ? `Shared ${lm.attachment.name}` : "");
+    if (conv.type === "group" && lm.sender && typeof lm.sender === "object") {
+      const firstName = (lm.sender.name || "Member").split(" ")[0];
+      lastMessageText = `${firstName}: ${lmText}`;
+    } else {
+      lastMessageText = lmText || "No messages yet";
+    }
+  } else if (conv.type === "group") {
+    lastMessageText = "Group created";
+  }
+
+  if (conv.type === "private") {
+    const otherUser = participants.find((p) => p.id !== meId) || participants[0];
+    return {
+      id: conv._id.toString(),
+      type: "private",
+      name: otherUser?.name || "Direct Chat",
+      handle: otherUser?.handle || "@user",
+      initials: otherUser?.initials || "U",
+      online: Boolean(otherUser?.online),
+      presence: otherUser?.presence || "offline",
+      bio: otherUser?.bio || "",
+      otherUserId: otherUser?.id || null,
+      lastMessage: lastMessageText,
+      timestamp: formatShortTime(conv.lastMessageAt || conv.updatedAt || conv.createdAt),
+      lastMessageAt: conv.lastMessageAt || conv.updatedAt || conv.createdAt,
+      unread,
+      muted: mutedIds.has(meId),
+      typing: false,
+      participants,
+      sharedMedia,
+      sharedFiles,
+      mutualGroups,
+    };
+  }
+
+  const members = participants.map((p) => ({
+    ...p,
+    isAdmin: adminIds.has(p.id),
+  }));
+  const onlineCount = members.filter((m) => m.online).length;
+
+  return {
+    id: conv._id.toString(),
+    type: "group",
+    name: conv.name || "Untitled Group",
+    handle: `${members.length} ${members.length === 1 ? "MEMBER" : "MEMBERS"} • ${onlineCount} ONLINE`,
+    initials: getInitials(conv.name || "Group"),
+    online: onlineCount > 0,
+    description: conv.description || "",
+    createdBy: conv.createdBy?.toString() || null,
+    isCurrentUserAdmin: adminIds.has(meId),
+    lastMessage: lastMessageText,
+    timestamp: formatShortTime(conv.lastMessageAt || conv.updatedAt || conv.createdAt),
+    lastMessageAt: conv.lastMessageAt || conv.updatedAt || conv.createdAt,
+    unread,
+    muted: mutedIds.has(meId),
+    typing: false,
+    members,
+    admins: Array.from(adminIds),
+    sharedMedia,
+    sharedFiles,
+  };
+};
+
+export const formatNotification = (doc) => {
+  const obj = typeof doc.toObject === "function" ? doc.toObject() : doc;
+  return {
+    id: obj._id.toString(),
+    type: obj.type,
+    title: obj.title,
+    body: obj.body || "",
+    read: Boolean(obj.read),
+    conversationId: obj.conversation ? obj.conversation.toString() : null,
+    messageId: obj.message ? obj.message.toString() : null,
+    senderId: obj.sender ? (obj.sender._id || obj.sender).toString() : null,
+    createdAt: obj.createdAt,
+    timestamp: formatShortTime(obj.createdAt),
+  };
+};

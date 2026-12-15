@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-carbon: #0F0F0E;
+  --color-graphite: #161614;
+  --color-surface: #1E1E1B;
+  --color-hairline: #282825;
+  --color-bone: #F4F1EA;
+  --color-ink: #111110;
+  --color-ash: #8E8D86;
+  --color-vermilion: #FF5722;
+  --color-online: #22C55E;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-carbon);
+    color: var(--color-bone);
+  }
+}
+
+/* Architectural dot-grid utility for Auth & Landing visuals */
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(244, 241, 234, 0.12) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Minimal dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #282825;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3A3A35;
+}
