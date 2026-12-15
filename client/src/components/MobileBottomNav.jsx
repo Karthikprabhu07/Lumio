@@ -7,11 +7,14 @@ export default function MobileBottomNav({
   onNewChat,
 }) {
   return (
-    <nav className="md:hidden min-h-16 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[#0F0F0E] border-t border-[#282825] px-4 flex items-center justify-between shrink-0 z-20">
+    <nav className="md:hidden mx-3 mb-[max(0.5rem,env(safe-area-inset-bottom))] mt-1.5 h-16 rounded-2xl spatial-panel backdrop-blur-xl bg-[var(--bg-panel-translucent)] px-3 flex items-center justify-around shrink-0 z-20">
       <button
+        type="button"
         onClick={() => onTabChange("inbox")}
-        className={`flex flex-col items-center gap-1 text-[10px] font-mono uppercase cursor-pointer ${
-          activeTab === "inbox" ? "text-[#F4F1EA]" : "text-[#8E8D86]"
+        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+          activeTab === "inbox"
+            ? "bg-[var(--accent-teal-soft)] text-[var(--accent-teal)] font-semibold"
+            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         }`}
       >
         <MessageSquare className="w-4 h-4" />
@@ -19,36 +22,44 @@ export default function MobileBottomNav({
       </button>
 
       <button
+        type="button"
         onClick={() => onTabChange("groups")}
-        className={`flex flex-col items-center gap-1 text-[10px] font-mono uppercase cursor-pointer ${
-          activeTab === "groups" ? "text-[#F4F1EA]" : "text-[#8E8D86]"
+        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+          activeTab === "groups"
+            ? "bg-[var(--accent-teal-soft)] text-[var(--accent-teal)] font-semibold"
+            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         }`}
       >
         <Users className="w-4 h-4" />
         <span>Groups</span>
       </button>
 
-      {/* Standout Bone White Compose CTA */}
+      {/* Standout Teal Compose CTA */}
       <button
+        type="button"
         onClick={onNewChat}
         aria-label="New conversation"
-        className="w-10 h-10 rounded-xl bg-[#F4F1EA] text-[#111110] flex items-center justify-center shadow-sm active:scale-95 transition cursor-pointer"
+        className="w-11 h-11 rounded-2xl bg-[var(--accent-teal)] hover:bg-[var(--accent-teal-hover)] text-[var(--accent-on-teal)] flex items-center justify-center shadow-lg active:scale-95 transition cursor-pointer"
       >
         <Plus className="w-5 h-5" />
       </button>
 
       <button
+        type="button"
         onClick={onOpenSearch}
-        className="flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[#8E8D86] cursor-pointer"
+        className="px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
       >
         <Search className="w-4 h-4" />
         <span>Search</span>
       </button>
 
       <button
+        type="button"
         onClick={() => onTabChange("settings")}
-        className={`flex flex-col items-center gap-1 text-[10px] font-mono uppercase cursor-pointer ${
-          activeTab === "settings" ? "text-[#F4F1EA]" : "text-[#8E8D86]"
+        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+          activeTab === "settings"
+            ? "bg-[var(--accent-teal-soft)] text-[var(--accent-teal)] font-semibold"
+            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         }`}
       >
         <User className="w-4 h-4" />

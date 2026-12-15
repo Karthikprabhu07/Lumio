@@ -14,6 +14,7 @@ import AuthPage from "./pages/AuthPage";
 import SettingsPage from "./pages/SettingsPage";
 import { useAuth } from "./context/AuthContext";
 import { useSocket } from "./context/SocketContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import {
   addGroupMembersRequest,
   createGroupChatRequest,
@@ -794,7 +795,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   };
 
   return (
-    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[#0F0F0E] text-[#F4F1EA]">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] md:p-2.5 md:gap-2.5 transition-colors duration-200">
       <TopCommandBar
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -804,7 +805,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         currentUser={liveUser}
       />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+      <div className="flex-1 flex min-h-0 overflow-hidden relative md:gap-2.5">
         {activeTab === "settings" ? (
           <SettingsPage currentUser={liveUser} />
         ) : (
@@ -856,6 +857,10 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
                 onInviteMember={() => {
                   setInfoOpen(true);
                   setInviteOpenSignal((n) => n + 1);
+                }}
+                onNewChat={() => {
+                  setNewChatInitialTab(activeTab === "groups" ? "group" : "direct");
+                  setNewChatOpen(true);
                 }}
               />
             </div>
@@ -912,30 +917,32 @@ export default function App() {
   const navigate = useNavigate();
 
   return (
-    <Routes>
-      <Route
-        path="/"
-        element={
-          <LandingPage
-            onLaunchApp={() => navigate("/dashboard")}
-            onOpenAuth={() => navigate("/auth")}
-            onGetStarted={() => navigate("/auth?mode=register")}
-          />
-        }
-      />
+    <ThemeProvider>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <LandingPage
+              onLaunchApp={() => navigate("/dashboard")}
+              onOpenAuth={() => navigate("/auth")}
+              onGetStarted={() => navigate("/auth?mode=register")}
+            />
+          }
+        />
 
-      <Route element={<PublicOnlyRoute />}>
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/login" element={<AuthPage initialMode="login" />} />
-        <Route path="/register" element={<AuthPage initialMode="register" />} />
-      </Route>
+        <Route element={<PublicOnlyRoute />}>
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/login" element={<AuthPage initialMode="login" />} />
+          <Route path="/register" element={<AuthPage initialMode="register" />} />
+        </Route>
 
-      <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardWorkspace initialTab="inbox" />} />
-        <Route path="/settings" element={<DashboardWorkspace initialTab="settings" />} />
-      </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<DashboardWorkspace initialTab="inbox" />} />
+          <Route path="/settings" element={<DashboardWorkspace initialTab="settings" />} />
+        </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </ThemeProvider>
   );
 }
