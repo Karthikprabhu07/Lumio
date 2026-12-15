@@ -1082,8 +1082,10 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     navigate("/auth", { replace: true });
   };
 
+  const unreadTotal = conversationsWithLiveState.filter((c) => c.unread > 0).length;
+
   return (
-    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[var(--bg-canvas)] bg-bento-ambient text-[var(--text-primary)] md:p-4 md:gap-4 transition-colors duration-200">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
       <TopCommandBar
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -1093,7 +1095,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         currentUser={liveUser}
       />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden relative md:gap-4">
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
         {activeTab === "settings" ? (
           <SettingsPage currentUser={liveUser} />
         ) : (
@@ -1101,7 +1103,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
             <div
               className={`${
                 mobileShowChat ? "hidden md:flex" : "flex"
-              } w-full md:w-[300px] lg:w-[310px] md:shrink-0 h-full`}
+              } w-full md:w-[300px] lg:w-[310px] md:shrink-0 md:border-r md:border-[var(--border)] h-full`}
             >
               <ConversationSidebar
                 conversations={conversationsWithLiveState}
@@ -1171,6 +1173,40 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
               onToggleMute={handleToggleMute}
               onOpenSearch={() => setSearchOpen(true)}
             />
+
+            {/* Physical Right-Edge Hobonichi Index Divider Tabs */}
+            <aside
+              aria-label="Thread index divider tabs"
+              className="hidden md:flex w-8 shrink-0 border-l border-[var(--border)] bg-[var(--canvas)] flex-col pt-4 gap-1.5 pr-1 select-none"
+            >
+              {[
+                { id: "all", label: "ALL" },
+                { id: "direct", label: "DIRECT" },
+                { id: "groups", label: "GROUPS" },
+                { id: "unread", label: "UNREAD", count: unreadTotal },
+              ].map((tab) => {
+                const isActive = sidebarFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSidebarFilter(tab.id)}
+                    aria-pressed={isActive}
+                    title={`Filter: ${tab.label}`}
+                    className={`-ml-px py-3 px-1 rounded-r-md border-y border-r text-[10px] font-mono uppercase tracking-[0.14em] [writing-mode:vertical-rl] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-[var(--surface)] border-[var(--seal)] text-[var(--seal)] font-semibold"
+                        : "bg-[var(--elevated)] border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.id === "unread" && tab.count > 0 && (
+                      <span className="inline-block w-1.5 h-1.5 bg-[var(--seal)] rounded-[1px]" />
+                    )}
+                  </button>
+                );
+              })}
+            </aside>
           </>
         )}
       </div>

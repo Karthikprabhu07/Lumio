@@ -111,34 +111,39 @@ export default function SettingsPage({ currentUser }) {
   };
 
   return (
-    <div className="flex-1 glass-panel glass-border-top rounded-none md:rounded-2xl border-0 md:border flex flex-col md:flex-row h-full overflow-hidden transition-colors duration-200">
-      <aside className="w-full md:w-60 border-b md:border-b-0 md:border-r border-[var(--border-specular)] p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0 bg-[var(--bg-elevated)]/40">
-        {SECTIONS.map((sec) => (
-          <button
-            key={sec}
-            type="button"
-            onClick={() => handleSectionSelect(sec)}
-            className={`px-3 py-2 rounded-xl text-xs font-medium text-left whitespace-nowrap transition cursor-pointer border ${
-              activeSection === sec
-                ? "glass-active-glow text-[var(--accent-gold)] font-semibold"
-                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-            }`}
-          >
-            {sec}
-          </button>
-        ))}
+    <div className="flex-1 bg-[var(--surface)] flex flex-col md:flex-row h-full overflow-hidden transition-colors duration-200">
+      {/* Notebook Section Rail */}
+      <aside className="w-full md:w-60 border-b md:border-b-0 md:border-r border-[var(--border)] bg-[var(--surface)] flex md:flex-col divide-x md:divide-x-0 md:divide-y divide-[var(--divider)] overflow-x-auto shrink-0">
+        {SECTIONS.map((sec) => {
+          const isActive = activeSection === sec;
+          return (
+            <button
+              key={sec}
+              type="button"
+              onClick={() => handleSectionSelect(sec)}
+              className={`px-4 py-3 text-xs font-mono uppercase tracking-wider text-left whitespace-nowrap transition-colors cursor-pointer ${
+                isActive
+                  ? "bg-[var(--elevated)] text-[var(--seal)] font-semibold border-b-2 md:border-b-0 md:border-l-[3px] border-[var(--seal)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--hover-surface)]/50"
+              }`}
+            >
+              {sec}
+            </button>
+          );
+        })}
       </aside>
 
+      {/* Main Stationery Preferences Sheet */}
       <form
         onSubmit={handleSave}
-        className="flex-1 overflow-y-auto p-5 sm:p-8 lg:p-10 space-y-6"
+        className="flex-1 overflow-y-auto washi-grid p-5 sm:p-8 lg:p-10"
       >
         <div className="max-w-2xl space-y-6">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent-gold)] font-semibold">
+          <div className="pb-4 border-b border-[var(--border)]">
+            <span className="hanko-seal bg-[var(--seal-tint)] inline-block px-2 py-0.5 rounded-sm text-[10px] font-semibold">
               {activeSection}
-            </p>
-            <h2 className="font-display text-3xl mt-1 text-[var(--text-primary)] tracking-tight">
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-medium mt-2 text-[var(--ink)]">
               Profile &amp; Preferences
             </h2>
           </div>
@@ -146,11 +151,9 @@ export default function SettingsPage({ currentUser }) {
           {error && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-[var(--status-unread-soft)] border border-[var(--status-unread)]/50 text-xs text-[var(--text-primary)] flex items-start gap-2.5"
+              className="p-3.5 rounded-md bg-[var(--seal-tint)] border border-[var(--seal)] text-xs text-[var(--ink)] flex items-start gap-2.5"
             >
-              <span className="font-mono text-[10px] uppercase text-[var(--status-unread)] pt-0.5 shrink-0 font-semibold">
-                ERR
-              </span>
+              <span className="hanko-seal px-1 py-0.5 text-[9px] shrink-0">ERR</span>
               <span>{error}</span>
             </div>
           )}
@@ -158,9 +161,9 @@ export default function SettingsPage({ currentUser }) {
           {/* Profile Card */}
           <section
             id="settings-sec-profile"
-            className="p-5 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] space-y-5"
+            className="p-5 rounded-lg bg-[var(--surface)] border border-[var(--border)] space-y-5"
           >
-            <div className="flex items-center gap-4 pb-5 border-b border-[var(--border-specular)]">
+            <div className="flex items-center gap-4 pb-5 border-b border-[var(--divider)]">
               <input
                 ref={avatarInputRef}
                 type="file"
@@ -168,7 +171,7 @@ export default function SettingsPage({ currentUser }) {
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleAvatarSelected}
               />
-              <div className="w-16 h-16 rounded-2xl bg-[var(--bg-canvas)]/70 border border-[var(--border-gold-soft)] overflow-hidden flex items-center justify-center font-display text-2xl text-[var(--text-primary)] shrink-0">
+              <div className="w-16 h-16 rounded-lg bg-[var(--elevated)] border border-[var(--border)] overflow-hidden flex items-center justify-center font-display text-xl font-medium text-[var(--ink)] shrink-0">
                 {activeUser?.avatar?.url ? (
                   <img
                     src={activeUser.avatar.url}
@@ -184,12 +187,12 @@ export default function SettingsPage({ currentUser }) {
                   type="button"
                   disabled={uploadingAvatar}
                   onClick={() => avatarInputRef.current?.click()}
-                  className="px-3.5 py-2 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] disabled:opacity-60 text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer transition"
+                  className="px-3.5 py-2 rounded-md bg-[var(--elevated)] border border-[var(--border)] hover:border-[var(--seal)] disabled:opacity-60 text-xs font-medium text-[var(--ink)] inline-flex items-center gap-2 cursor-pointer transition-colors"
                 >
-                  <Upload className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
-                  {uploadingAvatar ? "Uploading..." : "Upload Photo"}
+                  <Upload className="w-3.5 h-3.5 text-[var(--seal)]" />
+                  {uploadingAvatar ? "Uploading…" : "Upload Photo"}
                 </button>
-                <p className="font-mono text-[10px] uppercase text-[var(--text-secondary)]">
+                <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">
                   JPG, PNG or WebP • Max 2MB (Cloudinary)
                 </p>
               </div>
@@ -197,7 +200,7 @@ export default function SettingsPage({ currentUser }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[var(--text-secondary)] mb-1.5">
+                <label className="block font-mono text-[10px] uppercase text-[var(--ink-muted)] mb-1.5">
                   Display Name
                 </label>
                 <input
@@ -207,12 +210,12 @@ export default function SettingsPage({ currentUser }) {
                   maxLength={60}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] focus:outline-none transition"
+                  className="w-full h-10 px-3 rounded-md bg-[var(--elevated)] border border-[var(--border)] focus:border-[var(--slate-accent)] text-sm text-[var(--ink)] focus:outline-none transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[var(--text-secondary)] mb-1.5">
+                <label className="block font-mono text-[10px] uppercase text-[var(--ink-muted)] mb-1.5">
                   Username
                 </label>
                 <input
@@ -222,12 +225,12 @@ export default function SettingsPage({ currentUser }) {
                   maxLength={30}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] focus:outline-none transition"
+                  className="w-full h-10 px-3 rounded-md bg-[var(--elevated)] border border-[var(--border)] focus:border-[var(--slate-accent)] text-sm text-[var(--ink)] focus:outline-none transition-colors"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-mono text-[10px] uppercase text-[var(--text-secondary)] mb-1.5">
+                <label className="block font-mono text-[10px] uppercase text-[var(--ink-muted)] mb-1.5">
                   Bio
                 </label>
                 <textarea
@@ -235,33 +238,33 @@ export default function SettingsPage({ currentUser }) {
                   maxLength={240}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Write a short bio..."
-                  className="w-full p-3.5 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none focus:outline-none transition"
+                  placeholder="Write a short bio…"
+                  className="w-full p-3 rounded-md bg-[var(--elevated)] border border-[var(--border)] focus:border-[var(--slate-accent)] text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] resize-none focus:outline-none transition-colors"
                 />
               </div>
             </div>
 
             <div className="space-y-2.5 pt-2">
-              <p className="font-mono text-[10px] uppercase text-[var(--text-secondary)]">
+              <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">
                 Presence Status
               </p>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { id: "online", label: "Online", dot: "bg-[var(--status-online)]" },
-                  { id: "away", label: "Away", dot: "bg-[var(--accent-gold)]" },
-                  { id: "offline", label: "Offline", dot: "bg-[var(--text-muted)]" },
+                  { id: "online", label: "Online", dot: "bg-[var(--matcha)]" },
+                  { id: "away", label: "Away", dot: "bg-[var(--slate-accent)]" },
+                  { id: "offline", label: "Offline", dot: "bg-[var(--ink-muted)]" },
                 ].map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setPresence(item.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-2 border transition cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-2 border transition-colors cursor-pointer ${
                       presence === item.id
-                        ? "glass-active-glow text-[var(--text-primary)]"
-                        : "bg-[var(--bg-canvas)]/50 border-[var(--border-specular)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        ? "border-[var(--seal)] bg-[var(--seal-tint)] text-[var(--ink)] font-semibold"
+                        : "bg-[var(--elevated)] border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
                     }`}
                   >
-                    <span className={`w-2 h-2 rounded-full ${item.dot}`} />
+                    <span className={`w-2 h-2 rounded-[1px] ${item.dot}`} />
                     {item.label}
                   </button>
                 ))}
@@ -272,14 +275,14 @@ export default function SettingsPage({ currentUser }) {
           {/* Appearance Theme Picker */}
           <section
             id="settings-sec-appearance"
-            className="p-5 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] space-y-3"
+            className="p-5 rounded-lg bg-[var(--surface)] border border-[var(--border)] space-y-3"
           >
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-                Appearance
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                Paper Stock &amp; Ink
               </p>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                Choose between Spatial Obsidian Dark and Alabaster Warm Light.
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                Choose between Sumi-Ink Charcoal (Dark) and Washi Cream (Light).
               </p>
             </div>
 
@@ -287,82 +290,82 @@ export default function SettingsPage({ currentUser }) {
               <button
                 type="button"
                 onClick={() => setTheme("dark")}
-                className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                className={`p-3.5 rounded-md border text-left transition-colors cursor-pointer ${
                   theme === "dark"
-                    ? "glass-active-glow"
-                    : "border-[var(--border-specular)] bg-[var(--bg-canvas)]/50 hover:border-[var(--border-gold-soft)]"
+                    ? "border-[var(--seal)] bg-[var(--seal-tint)]"
+                    : "border-[var(--border)] bg-[var(--elevated)] hover:border-[var(--slate-accent)]"
                 }`}
               >
-                <div className="h-12 rounded-lg bg-[#07090C] border border-white/10 p-2 flex items-center justify-between mb-2.5">
+                <div className="h-12 rounded-sm bg-[#141311] border border-[#F4F0E6]/15 p-2 flex items-center justify-between mb-2.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded bg-[#151A24]" />
-                    <span className="h-2 w-12 rounded-full bg-[#F4F5F7]/70" />
+                    <span className="w-3 h-3 rounded-sm bg-[#23211E]" />
+                    <span className="h-2 w-12 bg-[#EFECE6]/75" />
                   </div>
-                  <span className="h-3 w-7 rounded-full bg-[#E5B869]" />
+                  <span className="h-3 w-5 rounded-sm bg-[#E05A3F]" />
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      Spatial Obsidian Dark
+                    <p className="text-xs font-semibold text-[var(--ink)]">
+                      Sumi-Ink Charcoal
                     </p>
-                    <p className="font-mono text-[10px] text-[var(--text-secondary)]">
-                      Champagne gold glass
+                    <p className="font-mono text-[10px] text-[var(--ink-muted)]">
+                      Warm dark inkwell
                     </p>
                   </div>
-                  {theme === "dark" && <Check className="w-4 h-4 text-[var(--accent-gold)]" />}
+                  {theme === "dark" && <Check className="w-4 h-4 text-[var(--seal)]" />}
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setTheme("light")}
-                className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                className={`p-3.5 rounded-md border text-left transition-colors cursor-pointer ${
                   theme === "light"
-                    ? "glass-active-glow"
-                    : "border-[var(--border-specular)] bg-[var(--bg-canvas)]/50 hover:border-[var(--border-gold-soft)]"
+                    ? "border-[var(--seal)] bg-[var(--seal-tint)]"
+                    : "border-[var(--border)] bg-[var(--elevated)] hover:border-[var(--slate-accent)]"
                 }`}
               >
-                <div className="h-12 rounded-lg bg-[#F5F3ED] border border-slate-900/10 p-2 flex items-center justify-between mb-2.5">
+                <div className="h-12 rounded-sm bg-[#F4F0E6] border border-[#1C1917]/15 p-2 flex items-center justify-between mb-2.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded bg-white border border-slate-900/10" />
-                    <span className="h-2 w-12 rounded-full bg-[#0F141C]/70" />
+                    <span className="w-3 h-3 rounded-sm bg-white border border-[#1C1917]/15" />
+                    <span className="h-2 w-12 bg-[#1C1917]/75" />
                   </div>
-                  <span className="h-3 w-7 rounded-full bg-[#B88B38]" />
+                  <span className="h-3 w-5 rounded-sm bg-[#C84B31]" />
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      Alabaster Warm Light
+                    <p className="text-xs font-semibold text-[var(--ink)]">
+                      Washi Cream Paper
                     </p>
-                    <p className="font-mono text-[10px] text-[var(--text-secondary)]">
-                      Warm sunlit parchment
+                    <p className="font-mono text-[10px] text-[var(--ink-muted)]">
+                      5mm grid daylight
                     </p>
                   </div>
-                  {theme === "light" && <Check className="w-4 h-4 text-[var(--accent-gold)]" />}
+                  {theme === "light" && <Check className="w-4 h-4 text-[var(--seal)]" />}
                 </div>
               </button>
             </div>
           </section>
 
-          {/* Notification Controls Card */}
+          {/* Notification Controls */}
           <section
             id="settings-sec-notifications"
-            className="p-5 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] space-y-3"
+            className="p-5 rounded-lg bg-[var(--surface)] border border-[var(--border)] space-y-3"
           >
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
               Notification Controls
             </p>
-            <div className="divide-y divide-[var(--border-specular)] border border-[var(--border-specular)] rounded-xl bg-[var(--bg-canvas)]/45">
+            <div className="divide-y divide-[var(--divider)] border border-[var(--border)] rounded-md bg-[var(--elevated)]">
               {[
                 {
                   key: "directMessages",
                   label: "Direct Message Alerts",
-                  sub: "Notify immediately on incoming private flows",
+                  sub: "Notify immediately on incoming private notes",
                 },
                 {
                   key: "groupInvites",
                   label: "Group Invitations",
-                  sub: "Alert when added to a new workspace group",
+                  sub: "Alert when added to a workspace group",
                 },
                 {
                   key: "soundAlerts",
@@ -372,30 +375,32 @@ export default function SettingsPage({ currentUser }) {
                 {
                   key: "readReceipts",
                   label: "Read Receipts",
-                  sub: "Show champagne-gold checkmarks when messages are read",
+                  sub: "Show vermilion checkmarks when entries are read",
                 },
               ].map(({ key, label, sub }) => {
                 const enabled = toggles[key];
                 return (
                   <div key={key} className="px-4 py-3.5 flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
-                      <p className="text-xs text-[var(--text-secondary)]">{sub}</p>
+                      <p className="text-sm font-medium text-[var(--ink)]">{label}</p>
+                      <p className="text-xs text-[var(--ink-muted)]">{sub}</p>
                     </div>
                     <button
                       type="button"
                       role="switch"
                       aria-checked={enabled}
                       onClick={() => toggleSetting(key)}
-                      className={`w-10 h-5.5 rounded-full p-0.5 transition cursor-pointer shrink-0 ${
+                      className={`w-10 h-5 rounded-sm p-0.5 transition-colors cursor-pointer shrink-0 border ${
                         enabled
-                          ? "bg-[var(--accent-gold)]"
-                          : "bg-[var(--bg-hover)] border border-[var(--border-specular)]"
+                          ? "bg-[var(--seal)] border-[var(--seal)]"
+                          : "bg-[var(--surface)] border-[var(--border)]"
                       }`}
                     >
                       <span
-                        className={`block w-4.5 h-4.5 rounded-full bg-white shadow-xs transition-transform ${
-                          enabled ? "translate-x-4.5" : "translate-x-0"
+                        className={`block w-3.5 h-3.5 rounded-[1px] transition-transform ${
+                          enabled
+                            ? "translate-x-5 bg-[var(--seal-ink)]"
+                            : "translate-x-0 bg-[var(--ink-muted)]"
                         }`}
                       />
                     </button>
@@ -408,16 +413,16 @@ export default function SettingsPage({ currentUser }) {
           {/* Privacy & Security + Account Session */}
           <section
             id="settings-sec-privacy-security"
-            className="p-4 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] flex items-center gap-3"
+            className="p-4 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex items-center gap-3"
           >
-            <div className="w-9 h-9 rounded-xl bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-md border border-[var(--border)] bg-[var(--elevated)] text-[var(--slate-accent)] flex items-center justify-center shrink-0">
               <Shield className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
+              <p className="text-xs font-semibold text-[var(--ink)]">
                 Standard Secure Session
               </p>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--ink-muted)]">
                 Authenticated via HttpOnly JWT cookie and bcrypt-hashed credentials.
               </p>
             </div>
@@ -425,20 +430,20 @@ export default function SettingsPage({ currentUser }) {
 
           <section
             id="settings-sec-account"
-            className="p-4 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="p-4 rounded-lg bg-[var(--surface)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
             <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
                 Authenticated Account
               </p>
-              <p className="text-sm font-medium text-[var(--text-primary)] truncate mt-0.5">
+              <p className="text-sm font-medium text-[var(--ink)] truncate mt-0.5">
                 {activeUser?.email || "—"}
               </p>
             </div>
             <button
               type="button"
               onClick={handleSignOut}
-              className="px-3.5 py-2 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] hover:border-[var(--status-unread)]/70 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--status-unread)] inline-flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
+              className="px-3.5 py-2 rounded-md bg-[var(--elevated)] border border-[var(--border)] hover:border-[var(--seal)] text-xs font-medium text-[var(--seal)] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out
@@ -447,17 +452,17 @@ export default function SettingsPage({ currentUser }) {
 
           <div className="flex items-center justify-end gap-3 pt-2 pb-4">
             {savedNotice && (
-              <span className="font-mono text-xs uppercase text-[var(--status-online)]">
+              <span className="font-mono text-xs uppercase text-[var(--matcha)] font-semibold">
                 Preferences Saved
               </span>
             )}
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] disabled:opacity-60 text-[var(--accent-on-gold)] text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+              className="px-5 py-2.5 rounded-md bg-[var(--seal)] hover:opacity-90 disabled:opacity-60 text-[var(--seal-ink)] font-mono text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 transition-opacity cursor-pointer"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {saving ? "Saving..." : "Save Changes"}
+              {saving ? "Saving…" : "Save Changes"}
             </button>
           </div>
         </div>

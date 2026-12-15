@@ -209,40 +209,38 @@ export default function MessageComposer({
       {error && (
         <div
           role="alert"
-          className="mb-2 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--status-unread)]/60 text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 animate-msg-in"
+          className="mb-2 px-3.5 py-2 rounded-md bg-[var(--surface)] border border-[var(--seal)] text-xs text-[var(--ink)] flex items-center justify-between gap-2 animate-msg-in"
         >
           <span>
-            <span className="font-mono text-[10px] uppercase text-[var(--status-unread)] mr-2">
-              ERR
-            </span>
+            <span className="hanko-seal px-1 py-0.5 text-[9px] mr-2">ERR</span>
             {error}
           </span>
           <button
             type="button"
             onClick={() => setError("")}
             aria-label="Dismiss error"
-            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Detached Floating Glass Capsule */}
-      <div className="rounded-2xl glass-panel border-[var(--border-gold-top)] focus-within:border-[var(--border-gold-soft)] transition-all overflow-hidden">
+      {/* Ruled Stationery Writing Pad */}
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--elevated)] focus-within:border-[var(--slate-accent)] transition-colors overflow-hidden">
         {sending && selectedFile && (
-          <div className="h-[2px] w-full bg-[var(--accent-gold)] animate-pulse" />
+          <div className="h-[2px] w-full bg-[var(--seal)] animate-pulse" />
         )}
 
         {(replyingTo || editingMessage) && (
-          <div className="px-3.5 py-2 bg-[var(--accent-gold-tint)] border-b border-[var(--border-specular)] border-l-2 border-l-[var(--accent-gold)] flex items-center justify-between gap-3 animate-msg-in">
+          <div className="px-3.5 py-2 bg-[var(--surface)] border-b border-[var(--divider)] border-l-2 border-l-[var(--seal)] flex items-center justify-between gap-3 animate-msg-in">
             <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase text-[var(--accent-gold)] font-semibold">
+              <p className="font-mono text-[10px] uppercase text-[var(--seal)] font-semibold">
                 {editingMessage
-                  ? "Editing Message"
+                  ? "Editing Entry"
                   : `Replying to ${replyingTo.senderName}`}
               </p>
-              <p className="text-xs text-[var(--text-secondary)] truncate">
+              <p className="text-xs text-[var(--ink-muted)] truncate">
                 {editingMessage
                   ? editingMessage.content
                   : replyingTo.content || replyingTo.attachment?.name || "Attachment"}
@@ -255,7 +253,7 @@ export default function MessageComposer({
                 if (editingMessage) setText("");
               }}
               aria-label="Cancel context"
-              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="p-1 rounded-sm text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -263,9 +261,9 @@ export default function MessageComposer({
         )}
 
         {selectedFile && !editingMessage && (
-          <div className="px-3.5 py-2 bg-[var(--bg-elevated)]/70 border-b border-[var(--border-specular)] flex items-center justify-between gap-3 animate-msg-in">
+          <div className="px-3.5 py-2 bg-[var(--surface)] border-b border-[var(--divider)] flex items-center justify-between gap-3 animate-msg-in">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-[var(--accent-gold-badge)] text-[var(--accent-gold)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-md border border-[var(--border)] bg-[var(--elevated)] text-[var(--slate-accent)] flex items-center justify-center shrink-0">
                 {ALLOWED_IMAGE_TYPES.has(selectedFile.type) ? (
                   <Image className="w-3.5 h-3.5" />
                 ) : (
@@ -275,13 +273,13 @@ export default function MessageComposer({
               <div className="min-w-0">
                 <p
                   title={selectedFile.name}
-                  className="text-xs font-medium text-[var(--text-primary)] truncate"
+                  className="text-xs font-medium text-[var(--ink)] truncate"
                 >
                   {selectedFile.name}
                 </p>
-                <p className="font-mono text-[10px] text-[var(--text-secondary)]">
+                <p className="font-mono text-[10px] text-[var(--ink-muted)]">
                   {formatBytes(selectedFile.size)} •{" "}
-                  {sending ? "UPLOADING TO CLOUDINARY..." : "READY TO SEND"}
+                  {sending ? "UPLOADING…" : "READY TO ATTACH"}
                 </p>
               </div>
             </div>
@@ -290,7 +288,7 @@ export default function MessageComposer({
                 type="button"
                 onClick={() => setSelectedFile(null)}
                 aria-label="Remove file"
-                className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="p-1 rounded-sm text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -298,58 +296,62 @@ export default function MessageComposer({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-2.5 flex items-center gap-2.5">
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              disabled={sending}
-              onClick={() => fileInputRef.current?.click()}
-              title="Attach file (max 5 MB)"
-              aria-label="Attach file"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-gold)] disabled:opacity-40 transition cursor-pointer"
-            >
-              <Paperclip className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">+ Attach</span>
-            </button>
-            <button
-              type="button"
-              disabled={sending}
-              onClick={() => imageInputRef.current?.click()}
-              title="Upload image (max 5 MB)"
-              aria-label="Upload image"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-gold)] disabled:opacity-40 transition cursor-pointer"
-            >
-              <Image className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">+ Image</span>
-            </button>
-          </div>
-
+        <form onSubmit={handleSubmit} className="px-3.5 pt-2.5 pb-2 space-y-2">
           <textarea
             ref={textareaRef}
             rows={1}
             value={text}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
-            placeholder={`Message ${recipientName}...`}
-            className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] resize-none max-h-32 py-1.5 focus:outline-none"
+            placeholder={
+              recipientName ? `Write a note to ${recipientName}…` : "Write a note…"
+            }
+            className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] resize-none max-h-32 py-1 focus:outline-none"
           />
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="hidden lg:inline font-mono text-[10px] text-[var(--text-muted)]">
-              Enter to send
-            </span>
-            <button
-              type="submit"
-              disabled={!canSend}
-              aria-label="Send message"
-              className="px-3.5 py-2 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] disabled:opacity-35 text-[var(--accent-on-gold)] font-mono text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-            >
-              {sending ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <span>SEND ↵</span>
-              )}
-            </button>
+          <div className="pt-2 border-t border-[var(--divider)] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => fileInputRef.current?.click()}
+                title="Attach file (max 5 MB)"
+                aria-label="Attach file"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--slate-accent)] text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                <Paperclip className="w-3.5 h-3.5" />
+                <span>+ File</span>
+              </button>
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => imageInputRef.current?.click()}
+                title="Upload image (max 5 MB)"
+                aria-label="Upload image"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--slate-accent)] text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                <Image className="w-3.5 h-3.5" />
+                <span>+ Image</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="hidden md:inline font-mono text-[10px] text-[var(--ink-muted)]">
+                Enter to send
+              </span>
+              <button
+                type="submit"
+                disabled={!canSend}
+                aria-label="Send message"
+                className="px-3.5 py-1.5 rounded-md bg-[var(--seal)] hover:opacity-90 disabled:opacity-35 text-[var(--seal-ink)] font-mono text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-opacity cursor-pointer"
+              >
+                {sending ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <span>SEND ↵</span>
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </div>

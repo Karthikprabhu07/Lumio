@@ -9,28 +9,28 @@ export default function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden mx-3 mb-[max(0.5rem,env(safe-area-inset-bottom))] mt-1.5 h-16 rounded-2xl glass-panel glass-border-top px-3 flex items-center justify-around shrink-0 z-20"
+      className="md:hidden w-full bg-[var(--surface)] border-t border-[var(--border)] px-2 flex items-center justify-around shrink-0 z-20 pb-[env(safe-area-inset-bottom)]"
     >
       <button
         type="button"
         onClick={() => onTabChange("inbox")}
-        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+        className={`h-14 px-2.5 -mt-[1px] border-t-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-mono uppercase tracking-wider transition-colors cursor-pointer ${
           activeTab === "inbox"
-            ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] font-semibold"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            ? "border-[var(--seal)] text-[var(--seal)] font-semibold"
+            : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
         }`}
       >
         <MessageSquare className="w-4 h-4" />
-        <span>Threads</span>
+        <span>Journal</span>
       </button>
 
       <button
         type="button"
         onClick={() => onTabChange("groups")}
-        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+        className={`h-14 px-2.5 -mt-[1px] border-t-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-mono uppercase tracking-wider transition-colors cursor-pointer ${
           activeTab === "groups"
-            ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] font-semibold"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            ? "border-[var(--seal)] text-[var(--seal)] font-semibold"
+            : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
         }`}
       >
         <Users className="w-4 h-4" />
@@ -40,8 +40,8 @@ export default function MobileBottomNav({
       <button
         type="button"
         onClick={onNewChat}
-        aria-label="New thread"
-        className="w-11 h-11 rounded-2xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-[var(--accent-on-gold)] flex items-center justify-center shadow-[0_0_20px_var(--accent-gold-glow)] active:scale-95 transition cursor-pointer"
+        aria-label="New thread entry"
+        className="w-10 h-10 rounded-md bg-[var(--seal)] hover:opacity-90 text-[var(--seal-ink)] flex items-center justify-center active:scale-95 transition cursor-pointer"
       >
         <Plus className="w-5 h-5" />
       </button>
@@ -49,19 +49,19 @@ export default function MobileBottomNav({
       <button
         type="button"
         onClick={onOpenSearch}
-        className="px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+        className="h-14 px-2.5 -mt-[1px] border-t-2 border-transparent flex flex-col items-center justify-center gap-0.5 text-[10px] font-mono uppercase tracking-wider text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
       >
         <Search className="w-4 h-4" />
-        <span>Search</span>
+        <span>Index</span>
       </button>
 
       <button
         type="button"
         onClick={() => onTabChange("settings")}
-        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+        className={`h-14 px-2.5 -mt-[1px] border-t-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-mono uppercase tracking-wider transition-colors cursor-pointer ${
           activeTab === "settings"
-            ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] font-semibold"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            ? "border-[var(--seal)] text-[var(--seal)] font-semibold"
+            : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
         }`}
       >
         <User className="w-4 h-4" />
