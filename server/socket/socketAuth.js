@@ -23,7 +23,7 @@ const parseCookies = (cookieHeader = "") => {
 
 export const extractTokenFromHandshake = (socket) => {
   const cookies = parseCookies(socket.handshake?.headers?.cookie);
-  const cookieToken = cookies[getCookieName()];
+  const cookieToken = cookies.lumio_token || cookies[getCookieName()];
   if (cookieToken) return cookieToken;
 
   const authToken = socket.handshake?.auth?.token;

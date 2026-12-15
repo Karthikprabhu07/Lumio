@@ -1,23 +1,38 @@
-import { apiRequest } from "./api";
+import { apiRequest, clearAuthToken, setAuthToken } from "./api";
 
-export const registerRequest = (payload) =>
-  apiRequest("/auth/register", {
+export const registerRequest = async (payload) => {
+  const data = await apiRequest("/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+  if (data?.token) {
+    setAuthToken(data.token);
+  }
+  return data;
+};
 
-export const loginRequest = (payload) =>
-  apiRequest("/auth/login", {
+export const loginRequest = async (payload) => {
+  const data = await apiRequest("/auth/login", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+  if (data?.token) {
+    setAuthToken(data.token);
+  }
+  return data;
+};
 
 export const getMeRequest = () => apiRequest("/auth/me");
 
-export const logoutRequest = () =>
-  apiRequest("/auth/logout", {
-    method: "POST",
-  });
+export const logoutRequest = async () => {
+  try {
+    return await apiRequest("/auth/logout", {
+      method: "POST",
+    });
+  } finally {
+    clearAuthToken();
+  }
+};
 
 export const updateProfileRequest = (payload) =>
   apiRequest("/auth/profile", {

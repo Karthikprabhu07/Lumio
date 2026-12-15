@@ -25,6 +25,7 @@ export const register = async (req, res, next) => {
     res.status(201).json({
       success: true,
       message: "Account created successfully",
+      token,
       user: toSafeUser(user),
     });
   } catch (error) {
@@ -41,6 +42,7 @@ export const login = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Signed in successfully",
+      token,
       user: toSafeUser(user),
     });
   } catch (error) {

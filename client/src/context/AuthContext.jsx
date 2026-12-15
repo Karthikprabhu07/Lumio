@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { clearAuthToken, setAuthToken } from "../services/api";
 import {
   getMeRequest,
   loginRequest,
@@ -33,12 +34,18 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (payload) => {
     const data = await registerRequest(payload);
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
     setUser(data.user);
     return data.user;
   }, []);
 
   const login = useCallback(async (payload) => {
     const data = await loginRequest(payload);
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
     setUser(data.user);
     return data.user;
   }, []);
@@ -47,6 +54,7 @@ export function AuthProvider({ children }) {
     try {
       await logoutRequest();
     } finally {
+      clearAuthToken();
       setUser(null);
     }
   }, []);

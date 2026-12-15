@@ -5,7 +5,11 @@ import { assertConversationMember } from "../services/conversationService.js";
 
 export const protect = async (req, _res, next) => {
   try {
-    const token = extractTokenFromRequest(req);
+    const cookieToken = req.cookies?.lumio_token || extractTokenFromRequest(req);
+    const bearerToken = req.headers.authorization?.startsWith("Bearer ")
+      ? req.headers.authorization.split(" ")[1]?.trim()
+      : null;
+    const token = cookieToken || bearerToken || null;
     if (!token) {
       return next(new AppError("Authentication required", 401));
     }
