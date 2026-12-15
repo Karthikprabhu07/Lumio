@@ -4,13 +4,13 @@ import {
   Users,
   Settings,
   Search,
-  Bell,
   Sun,
   Moon,
   LogOut,
 } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { useSocket } from "../context/SocketContext";
+import NotificationBell from "./NotificationBell";
 
 const PRESENCE_DOT = {
   online: "bg-[#10B981]",
@@ -25,6 +25,12 @@ export default function TopCommandBar({
   onLogout,
   unreadAlerts = 0,
   currentUser,
+  notificationItems = [],
+  notificationsOpen,
+  onNotificationsOpenChange,
+  onSelectConversation,
+  onMarkAllNotificationsRead,
+  hideMobileHeader = false,
 }) {
   const { isLight, toggleTheme } = useTheme();
   const { isConnected } = useSocket();
@@ -119,18 +125,15 @@ export default function TopCommandBar({
         </div>
 
         <div className="flex flex-col items-center gap-2 w-full">
-          <button
-            type="button"
-            onClick={() => onTabChange("settings")}
-            title="Notifications & Preferences"
-            aria-label={`Notifications (${unreadAlerts})`}
-            className="relative w-10 h-10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
-          >
-            <Bell className="w-4 h-4" />
-            {unreadAlerts > 0 && (
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[var(--action-bg)]" />
-            )}
-          </button>
+          <NotificationBell
+            items={notificationItems}
+            unreadCount={unreadAlerts}
+            isOpen={notificationsOpen}
+            onOpenChange={onNotificationsOpenChange}
+            onSelectConversation={onSelectConversation}
+            onMarkAllRead={onMarkAllNotificationsRead}
+            placement="rail"
+          />
 
           <button
             type="button"
@@ -227,121 +230,123 @@ export default function TopCommandBar({
         </div>
       </aside>
 
-      {/* Mobile Slim Top Header */}
-      <header className="md:hidden w-full quartz-panel border-x-0 border-t-0 rounded-none pt-[env(safe-area-inset-top)] px-3.5 shrink-0 z-30">
-        <div className="h-13 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => onTabChange("inbox")}
-          className="flex items-center gap-2 cursor-pointer"
-        >
-          <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-            LUMIO
-          </span>
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--elevated)] border border-[var(--bevel-bottom)] font-mono text-[9px] uppercase text-[var(--text-secondary)]">
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                isConnected ? "bg-[#10B981]" : "bg-[var(--text-muted)]"
-              }`}
-            />
-            {isConnected ? "LIVE" : "SYNC"}
-          </span>
-        </button>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            aria-label="Search chats"
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer"
-          >
-            <Search className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isLight ? "Switch to Black Quartz Dark" : "Switch to Frosted Alabaster Light"}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer"
-          >
-            {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onTabChange("settings")}
-            aria-label={`Notifications (${unreadAlerts})`}
-            className="relative p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer"
-          >
-            <Bell className="w-4 h-4" />
-            {unreadAlerts > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--action-bg)]" />
-            )}
-          </button>
-
-          <div ref={mobileMenuRef} className="relative">
+      {/* Mobile Slim Header (hidden when ConversationSidebar or ChatWindow owns mobile top edge) */}
+      {!hideMobileHeader && (
+        <header className="md:hidden w-full quartz-panel border-x-0 border-t-0 rounded-none pt-[env(safe-area-inset-top)] px-3.5 shrink-0 z-30">
+          <div className="h-14 flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-label="Profile menu"
-              className="relative w-8 h-8 rounded-full bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--text-primary)] overflow-hidden cursor-pointer"
+              onClick={() => onTabChange("inbox")}
+              className="min-h-[44px] flex items-center gap-2 cursor-pointer"
             >
-              {currentUser?.avatar?.url ? (
-                <img
-                  src={currentUser.avatar.url}
-                  alt={currentUser.name}
-                  className="w-full h-full object-cover"
+              <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+                LUMIO
+              </span>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--elevated)] border border-[var(--bevel-bottom)] font-mono text-[9px] uppercase text-[var(--text-secondary)]">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isConnected ? "bg-[#10B981]" : "bg-[var(--text-muted)]"
+                  }`}
                 />
-              ) : (
-                currentUser?.initials || "U"
-              )}
+                {isConnected ? "LIVE" : "SYNC"}
+              </span>
             </button>
 
-            {menuOpen && (
-              <div
-                role="menu"
-                className="md:hidden absolute right-0 mt-2 w-52 quartz-panel rounded-xl divide-y divide-[var(--bevel-bottom)] z-50 overflow-hidden"
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                aria-label="Search chats"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer"
               >
-                <div className="px-3 py-2">
-                  <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                    {currentUser?.name || "User"}
-                  </p>
-                  {currentUser?.handle && (
-                    <p className="font-mono text-[10px] text-[var(--text-secondary)] truncate">
-                      {currentUser.handle}
-                    </p>
-                  )}
-                </div>
-                <div className="p-1.5 space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onTabChange("settings");
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer"
+                <Search className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={isLight ? "Switch to Black Quartz Dark" : "Switch to Frosted Alabaster Light"}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer"
+              >
+                {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              </button>
+
+              <NotificationBell
+                items={notificationItems}
+                unreadCount={unreadAlerts}
+                isOpen={notificationsOpen}
+                onOpenChange={onNotificationsOpenChange}
+                onSelectConversation={onSelectConversation}
+                onMarkAllRead={onMarkAllNotificationsRead}
+                placement="header"
+              />
+
+              <div ref={mobileMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-label="Profile menu"
+                  className="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg cursor-pointer"
+                >
+                  <span className="w-8 h-8 rounded-full bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--text-primary)] overflow-hidden">
+                    {currentUser?.avatar?.url ? (
+                      <img
+                        src={currentUser.avatar.url}
+                        alt={currentUser.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      currentUser?.initials || "U"
+                    )}
+                  </span>
+                </button>
+
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className="md:hidden absolute right-0 mt-2 w-52 quartz-panel rounded-xl divide-y divide-[var(--bevel-bottom)] z-50 overflow-hidden"
                   >
-                    Settings
-                  </button>
-                  {onLogout && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onLogout();
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] cursor-pointer"
-                    >
-                      Sign Out
-                    </button>
-                  )}
-                </div>
+                    <div className="px-3 py-2">
+                      <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {currentUser?.name || "User"}
+                      </p>
+                      {currentUser?.handle && (
+                        <p className="font-mono text-[10px] text-[var(--text-secondary)] truncate">
+                          {currentUser.handle}
+                        </p>
+                      )}
+                    </div>
+                    <div className="p-1.5 space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onTabChange("settings");
+                        }}
+                        className="w-full min-h-[44px] px-2.5 py-2 rounded-lg text-left text-xs text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer"
+                      >
+                        Settings
+                      </button>
+                      {onLogout && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onLogout();
+                          }}
+                          className="w-full min-h-[44px] px-2.5 py-2 rounded-lg text-left text-xs text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] cursor-pointer"
+                        >
+                          Sign Out
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
-        </div>
-        </div>
-      </header>
+        </header>
+      )}
     </>
   );
 }

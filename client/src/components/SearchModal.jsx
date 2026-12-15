@@ -126,18 +126,18 @@ export default function SearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm flex items-start justify-center pt-14 sm:pt-22 px-4"
+      className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm flex items-stretch md:items-start justify-center pt-0 md:pt-20 px-0 md:px-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Search existing chats and messages"
-        className="w-full max-w-xl quartz-panel quartz-chamfer rounded-xl overflow-hidden animate-msg-in"
+        className="w-full h-full md:h-auto md:max-w-xl quartz-panel md:quartz-chamfer rounded-none md:rounded-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:p-0 flex flex-col overflow-hidden animate-msg-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Command Input */}
-        <div className="flex items-center gap-3 px-4 h-14 border-b border-[var(--bevel-bottom)]">
+        <div className="flex items-center gap-3 px-4 h-14 border-b border-[var(--bevel-bottom)] shrink-0">
           <Search className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
           <input
             autoFocus
@@ -145,7 +145,7 @@ export default function SearchModal({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search your chats and messages..."
-            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="w-full bg-transparent text-base md:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
             type="button"
@@ -158,20 +158,20 @@ export default function SearchModal({
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="sm:hidden p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="sm:hidden min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Filter Bar */}
-        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[var(--bevel-bottom)] bg-[var(--elevated)]/55">
+        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[var(--bevel-bottom)] bg-[var(--elevated)]/55 shrink-0">
           {["all", "chats", "groups", "messages"].map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setFilter(tab)}
-              className={`px-2.5 py-1 rounded-lg font-mono text-[10px] uppercase transition cursor-pointer ${
+              className={`min-h-[36px] md:min-h-0 px-3 md:px-2.5 py-1.5 md:py-1 rounded-lg font-mono text-[11px] md:text-[10px] uppercase transition cursor-pointer ${
                 filter === tab
                   ? "bg-[var(--action-bg)] text-[var(--action-ink)] font-semibold"
                   : "bg-[var(--panel-solid)] border border-[var(--bevel-bottom)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -183,7 +183,7 @@ export default function SearchModal({
         </div>
 
         {/* Results */}
-        <div className="max-h-80 overflow-y-auto divide-y divide-[var(--bevel-bottom)]">
+        <div className="flex-1 md:flex-none md:max-h-80 overflow-y-auto divide-y divide-[var(--bevel-bottom)]">
           {matchedConversations.length > 0 && (
             <div className="p-2.5">
               <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 mb-1.5">

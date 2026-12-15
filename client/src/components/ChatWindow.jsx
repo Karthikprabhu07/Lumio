@@ -158,14 +158,14 @@ export default function ChatWindow({
   return (
     <section className="relative flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col h-full min-w-0 overflow-hidden transition-colors duration-200">
       {/* 56px Stage Header */}
-      <header className="border-b border-[var(--bevel-bottom)] bg-[var(--panel)] quartz-facet px-4 sm:px-5 shrink-0 z-10">
-        <div className="h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <header className="border-b border-[var(--bevel-bottom)] bg-[var(--panel)] quartz-facet pt-[env(safe-area-inset-top)] md:pt-0 px-3 sm:px-5 shrink-0 z-10">
+        <div className="h-14 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onBackMobile}
               aria-label="Back to chats"
-              className="md:hidden p-1.5 -ml-1 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+              className="md:hidden min-w-[44px] min-h-[44px] w-11 h-11 -ml-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -226,15 +226,15 @@ export default function ChatWindow({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {isGroup && (
               <button
                 type="button"
                 onClick={onInviteMember || onToggleInfo}
                 aria-label="Invite members"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
+                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
               >
-                <UserPlus className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                <UserPlus className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--text-secondary)]" />
                 <span className="hidden sm:inline">Invite</span>
               </button>
             )}
@@ -250,29 +250,29 @@ export default function ChatWindow({
                 });
               }}
               aria-label="Search in chat"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border-t border-l border-r border-b text-xs font-medium cursor-pointer transition ${
+              className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border-t border-l border-r border-b text-xs font-medium cursor-pointer transition ${
                 searchBarOpen
                   ? "bg-[var(--action-bg)] border-[var(--action-bg)] text-[var(--action-ink)]"
                   : "bg-[var(--elevated)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <Search className="w-3.5 h-3.5" />
+              <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">Search</span>
             </button>
             <button
               type="button"
               onClick={onToggleInfo}
               aria-label="Toggle info panel"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
             >
-              <PanelRight className="w-3.5 h-3.5" />
+              <PanelRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">Info</span>
             </button>
           </div>
         </div>
 
         {searchBarOpen && (
-          <div className="py-2.5 border-t border-[var(--bevel-bottom)] flex items-center gap-2.5">
+          <div className="py-2 border-t border-[var(--bevel-bottom)] flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
             <input
               autoFocus
@@ -280,7 +280,7 @@ export default function ChatWindow({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Search messages in ${conversation.name}...`}
-              className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              className="flex-1 bg-transparent text-base sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
             />
             {searchResults !== null && (
               <span className="font-mono text-[10px] uppercase text-[var(--text-secondary)] shrink-0">
@@ -295,9 +295,9 @@ export default function ChatWindow({
                 setSearchResults(null);
               }}
               aria-label="Close message search"
-              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             </button>
           </div>
         )}

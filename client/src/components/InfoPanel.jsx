@@ -151,7 +151,10 @@ export default function InfoPanel({
         className="xl:hidden fixed inset-0 bg-[var(--overlay)] backdrop-blur-sm z-30"
       />
 
-      <aside className="fixed xl:static right-0 top-0 bottom-0 z-40 w-[280px] p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] xl:p-0 bg-[var(--canvas)]/95 xl:bg-transparent backdrop-blur-xl xl:backdrop-blur-none border-l xl:border-l-0 border-[var(--bevel-bottom)] flex flex-col gap-3 h-full overflow-y-auto shrink-0">
+      <aside className="fixed inset-x-0 bottom-0 top-auto max-h-[85dvh] rounded-t-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:rounded-none md:w-[280px] xl:static xl:w-[280px] z-40 p-3 pt-2 md:pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] xl:p-0 bg-[var(--canvas)]/95 xl:bg-transparent backdrop-blur-xl xl:backdrop-blur-none border-t md:border-t-0 md:border-l xl:border-l-0 border-[var(--bevel-top)] md:border-[var(--bevel-bottom)] flex flex-col gap-3 h-auto md:h-full overflow-y-auto shrink-0 animate-msg-in md:animate-none">
+        <div className="md:hidden flex justify-center pt-1 pb-0.5 shrink-0">
+          <span className="w-9 h-1 rounded-full bg-[var(--bevel-top)]" />
+        </div>
         {/* Card 1: Profile / Group Members */}
         <div className="quartz-panel rounded-xl p-4 shrink-0">
           <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-[var(--bevel-bottom)]">
@@ -162,9 +165,9 @@ export default function InfoPanel({
               type="button"
               onClick={onClose}
               aria-label="Close info panel"
-              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 -mr-2 md:mr-0 p-1.5 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4 md:w-3.5 md:h-3.5" />
             </button>
           </div>
 
@@ -238,7 +241,7 @@ export default function InfoPanel({
               <button
                 type="button"
                 onClick={() => setAddingMember((prev) => !prev)}
-                className="mt-4 w-full py-2 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                className="mt-4 w-full min-h-[44px] md:min-h-0 py-2 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{addingMember ? "Close Picker" : "Add Member"}</span>
@@ -249,7 +252,7 @@ export default function InfoPanel({
               <button
                 type="button"
                 onClick={() => onToggleMute?.(conversation.id)}
-                className={`py-2 rounded-lg border-t border-l border-r border-b flex flex-col items-center gap-1 text-[10px] font-mono uppercase cursor-pointer transition ${
+                className={`min-h-[44px] md:min-h-0 py-2 rounded-lg border-t border-l border-r border-b flex flex-col items-center justify-center gap-1 text-[10px] font-mono uppercase cursor-pointer transition ${
                   conversation.muted
                     ? "bg-[var(--action-bg)] border-[var(--action-bg)] text-[var(--action-ink)] font-semibold"
                     : "bg-[var(--elevated)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -266,7 +269,7 @@ export default function InfoPanel({
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="py-2 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+                className="min-h-[44px] md:min-h-0 py-2 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex flex-col items-center justify-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Search</span>
@@ -278,7 +281,7 @@ export default function InfoPanel({
                   const el = document.getElementById("lumio-shared-media");
                   el?.scrollIntoView({ behavior: "smooth" });
                 }}
-                className="py-2 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+                className="min-h-[44px] md:min-h-0 py-2 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex flex-col items-center justify-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
               >
                 <Image className="w-3.5 h-3.5" />
                 <span>Media</span>
@@ -293,7 +296,7 @@ export default function InfoPanel({
                 value={memberQuery}
                 onChange={(e) => setMemberQuery(e.target.value)}
                 placeholder="Search user to add..."
-                className="w-full h-8 px-2.5 rounded-lg bg-[var(--canvas)]/70 border border-[var(--bevel-bottom)] focus:border-[var(--bevel-top)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                className="w-full h-10 md:h-8 px-2.5 rounded-lg bg-[var(--canvas)]/70 border border-[var(--bevel-bottom)] focus:border-[var(--bevel-top)] text-base md:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
               />
               <div className="max-h-36 overflow-y-auto divide-y divide-[var(--bevel-bottom)]">
                 {loadingCandidates ? (

@@ -124,7 +124,7 @@ export default function MessageBubble({
       } ${isFirstInCluster ? "mt-3.5 first:mt-0" : "mt-1.5"}`}
     >
       <div
-        className={`flex items-end gap-2 max-w-[90%] sm:max-w-[75%] ${
+        className={`flex items-end gap-2 max-w-[85%] sm:max-w-[75%] ${
           isOwn ? "flex-row-reverse" : "flex-row"
         }`}
       >
@@ -344,7 +344,7 @@ export default function MessageBubble({
                   }}
                   title="Reply"
                   aria-label="Reply to message"
-                  className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
+                  className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
                 >
                   <Reply className="w-3.5 h-3.5" />
                 </button>
@@ -358,7 +358,7 @@ export default function MessageBubble({
                   }}
                   title="Edit"
                   aria-label="Edit message"
-                  className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
+                  className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -372,7 +372,7 @@ export default function MessageBubble({
                   }}
                   title="Delete"
                   aria-label="Delete message"
-                  className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] transition cursor-pointer"
+                  className="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] transition cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

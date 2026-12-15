@@ -16,6 +16,7 @@ import { useAuth } from "./context/AuthContext";
 import { useSocket } from "./context/SocketContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { playIncomingChime } from "./utils/soundEngine";
+import { showSystemNotification } from "./utils/notificationManager";
 import {
   decryptMessage,
   decryptMessageRecord,
@@ -33,6 +34,7 @@ import {
   getMessagesRequest,
   getNotificationsRequest,
   leaveGroupRequest,
+  markAllNotificationsReadRequest,
   markConversationReadRequest,
   removeGroupMemberRequest,
   sendMessageRequest,
@@ -113,6 +115,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   const [inviteOpenSignal, setInviteOpenSignal] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [newChatInitialTab, setNewChatInitialTab] = useState("direct");
   const [replyingTo, setReplyingTo] = useState(null);
   const [editingMessage, setEditingMessage] = useState(null);
@@ -134,6 +137,11 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
 
   const newChatOpenRef = useRef(newChatOpen);
   newChatOpenRef.current = newChatOpen;
+
+  const notificationsOpenRef = useRef(notificationsOpen);
+  notificationsOpenRef.current = notificationsOpen;
+
+  const selectConversationRef = useRef(null);
 
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
@@ -591,6 +599,22 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         }
         if (!isConversationMuted && (document.hidden || isOtherConversation)) {
           playIncomingChime();
+          const notifTitle =
+            knownConv?.type === "group"
+              ? `${resolvedMessage.senderName} in ${knownConv.name}`
+              : resolvedMessage.senderName;
+          const notifBody =
+            resolvedMessage.content ||
+            (resolvedMessage.attachment?.name
+              ? `Sent ${resolvedMessage.attachment.name}`
+              : "New message");
+
+          showSystemNotification({
+            title: notifTitle,
+            body: notifBody,
+            conversationId,
+            onSelect: (cid) => selectConversationRef.current?.(cid),
+          });
         }
       }
 
@@ -851,6 +875,10 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     const capApp = typeof window !== "undefined" ? window.Capacitor?.Plugins?.App : null;
 
     const handleHardwareBack = ({ canGoBack = false } = {}) => {
+      if (notificationsOpenRef.current) {
+        setNotificationsOpen(false);
+        return true;
+      }
       if (searchOpenRef.current) {
         setSearchOpen(false);
         return true;
@@ -978,7 +1006,50 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     }
   };
 
+  const unreadNotificationItems = useMemo(
+    () =>
+      conversationsWithLiveState
+        .filter((c) => (c.unread || 0) > 0)
+        .sort(
+          (a, b) =>
+            new Date(b.lastMessageAt || 0).getTime() -
+            new Date(a.lastMessageAt || 0).getTime()
+        ),
+    [conversationsWithLiveState]
+  );
+
+  const totalUnreadCount = useMemo(() => {
+    const convUnreadSum = unreadNotificationItems.reduce(
+      (sum, c) => sum + (c.unread || 0),
+      0
+    );
+    return convUnreadSum > 0 ? convUnreadSum : unreadAlerts;
+  }, [unreadNotificationItems, unreadAlerts]);
+
+  const handleMarkAllNotificationsRead = useCallback(async () => {
+    const unreadIds = conversationsRef.current
+      .filter((c) => (c.unread || 0) > 0)
+      .map((c) => c.id);
+
+    setUnreadAlerts(0);
+    setConversations((prev) =>
+      prev.map((c) => (c.unread > 0 ? { ...c, unread: 0 } : c))
+    );
+
+    if (isConnectedRef.current) {
+      for (const id of unreadIds) {
+        emitRead(id);
+      }
+    }
+
+    await Promise.allSettled([
+      markAllNotificationsReadRequest(),
+      ...unreadIds.map((id) => markConversationReadRequest(id)),
+    ]);
+  }, [emitRead]);
+
   const handleSelectConversation = async (id) => {
+    setNotificationsOpen(false);
     setSelectedId(id);
     setActiveTab("inbox");
     navigate("/dashboard");
@@ -1000,6 +1071,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       })
       .catch(() => {});
   };
+  selectConversationRef.current = handleSelectConversation;
 
   const handleComposerTyping = useCallback(() => {
     if (selectedId) emitTyping(selectedId);
@@ -1332,14 +1404,20 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   };
 
   return (
-    <div className="h-[100dvh] w-full overflow-hidden flex flex-col md:flex-row bg-[var(--canvas)] bg-quartz-beams text-[var(--text-primary)] md:p-3 md:gap-3 transition-colors duration-200">
+    <div className="h-[100dvh] max-h-[100dvh] w-full overflow-hidden flex flex-col md:flex-row bg-[var(--canvas)] bg-quartz-beams text-[var(--text-primary)] md:p-3 md:gap-3 transition-colors duration-200">
       <TopCommandBar
         activeTab={activeTab}
         onTabChange={handleTabChange}
         onOpenSearch={() => setSearchOpen(true)}
         onLogout={handleLogout}
-        unreadAlerts={unreadAlerts}
+        unreadAlerts={totalUnreadCount}
         currentUser={liveUser}
+        notificationItems={unreadNotificationItems}
+        notificationsOpen={notificationsOpen}
+        onNotificationsOpenChange={setNotificationsOpen}
+        onSelectConversation={handleSelectConversation}
+        onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+        hideMobileHeader={activeTab !== "settings"}
       />
 
       <div className="flex-1 flex min-h-0 overflow-hidden relative md:gap-3">
@@ -1364,6 +1442,12 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
                   setNewChatOpen(true);
                 }}
                 onOpenSearch={() => setSearchOpen(true)}
+                connectCode={liveUser?.connectCode || ""}
+                notificationItems={unreadNotificationItems}
+                unreadCount={totalUnreadCount}
+                notificationsOpen={notificationsOpen}
+                onNotificationsOpenChange={setNotificationsOpen}
+                onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
               />
             </div>
 
@@ -1428,11 +1512,6 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         <MobileBottomNav
           activeTab={activeTab}
           onTabChange={handleTabChange}
-          onOpenSearch={() => setSearchOpen(true)}
-          onNewChat={() => {
-            setNewChatInitialTab(activeTab === "groups" ? "group" : "direct");
-            setNewChatOpen(true);
-          }}
         />
       )}
 

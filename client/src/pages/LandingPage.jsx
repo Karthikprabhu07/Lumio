@@ -35,8 +35,8 @@ export default function LandingPage({ onLaunchApp, onOpenAuth, onGetStarted }) {
   const { isLight, toggleTheme } = useTheme();
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--canvas)] bg-quartz-beams text-[var(--text-primary)] flex flex-col transition-colors duration-200">
-      <div className="p-3 sm:p-4 max-w-7xl w-full mx-auto">
+    <div className="min-h-[100dvh] bg-[var(--canvas)] bg-quartz-beams text-[var(--text-primary)] flex flex-col pb-[env(safe-area-inset-bottom)] transition-colors duration-200">
+      <div className="p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4 max-w-7xl w-full mx-auto">
         <header className="h-14 quartz-panel quartz-chamfer rounded-xl px-4 sm:px-5 flex items-center justify-between gap-3 sticky top-3 z-20">
           <div className="flex items-center gap-2.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-online)]" />

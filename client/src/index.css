@@ -105,6 +105,8 @@
     font-family: var(--font-sans);
     background-color: var(--canvas);
     color: var(--text-primary);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
     transition: background-color 180ms ease, color 180ms ease;
   }
 

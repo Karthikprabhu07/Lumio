@@ -1,5 +1,7 @@
-import { Plus, Search, MessageSquarePlus } from "lucide-react";
+import { useState } from "react";
+import { Plus, Search, MessageSquarePlus, Copy, Check } from "lucide-react";
 import { useSocket } from "../context/SocketContext";
+import NotificationBell from "./NotificationBell";
 
 function SidebarSkeletonRows() {
   return (
@@ -7,7 +9,7 @@ function SidebarSkeletonRows() {
       {Array.from({ length: 6 }).map((_, idx) => (
         <div
           key={idx}
-          className="p-2.5 rounded-lg flex items-center gap-3 bg-[var(--elevated)]/60 border border-[var(--bevel-bottom)]"
+          className="min-h-[64px] md:min-h-0 p-2.5 rounded-lg flex items-center gap-3 bg-[var(--elevated)]/60 border border-[var(--bevel-bottom)]"
         >
           <div className="w-10 h-10 rounded-full skeleton-shimmer shrink-0" />
           <div className="flex-1 min-w-0 space-y-2">
@@ -32,8 +34,15 @@ export default function ConversationSidebar({
   onSelectConversation,
   onNewChat,
   onOpenSearch,
+  connectCode = "",
+  notificationItems = [],
+  unreadCount = 0,
+  notificationsOpen,
+  onNotificationsOpenChange,
+  onMarkAllNotificationsRead,
 }) {
   const { isConnected } = useSocket();
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const filtered = conversations.filter((conv) => {
     if (filter === "direct") return conv.type === "private";
@@ -44,13 +53,24 @@ export default function ConversationSidebar({
 
   const onlineThreadsCount = conversations.filter((c) => c.online).length;
 
+  const handleCopyConnectCode = async () => {
+    if (!connectCode) return;
+    try {
+      await navigator.clipboard.writeText(connectCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
   return (
-    <aside className="w-full md:w-[280px] quartz-panel rounded-none md:rounded-xl flex flex-col h-full overflow-hidden shrink-0 transition-colors duration-200">
-      {/* Header: LUMIO + LIVE dot + New Chat Button */}
-      <div className="px-3.5 pt-3.5 pb-3 border-b border-[var(--bevel-bottom)] space-y-2.5 shrink-0">
+    <aside className="w-full md:w-[280px] quartz-panel border-x-0 md:border-x rounded-none md:rounded-xl flex flex-col h-full overflow-hidden shrink-0 transition-colors duration-200">
+      {/* Header: LUMIO + LIVE dot + Mobile Bell + New Chat Button */}
+      <div className="px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-3.5 pb-3 border-b border-[var(--bevel-bottom)] space-y-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-semibold tracking-tight text-sm text-[var(--text-primary)]">
+            <span className="font-semibold tracking-tight text-base md:text-sm text-[var(--text-primary)]">
               LUMIO
             </span>
             <span
@@ -66,28 +86,74 @@ export default function ConversationSidebar({
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={onNewChat}
-            title="New Chat"
-            aria-label="New Chat"
-            className="w-8 h-8 rounded-lg bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] flex items-center justify-center transition cursor-pointer shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="md:hidden">
+              <NotificationBell
+                items={notificationItems}
+                unreadCount={unreadCount}
+                isOpen={notificationsOpen}
+                onOpenChange={onNotificationsOpenChange}
+                onSelectConversation={onSelectConversation}
+                onMarkAllRead={onMarkAllNotificationsRead}
+                placement="header"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={onNewChat}
+              title="New Chat"
+              aria-label="New Chat"
+              className="min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 w-11 h-11 md:w-8 md:h-8 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] flex items-center justify-center transition cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+
+        {/* Mobile Compact Connect Code Copy Strip */}
+        {connectCode && (
+          <div className="md:hidden px-3 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)] shrink-0">
+                Code
+              </span>
+              <span className="font-mono text-xs font-semibold tracking-wider text-[var(--text-primary)] truncate">
+                {connectCode}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyConnectCode}
+              aria-label="Copy connect code"
+              className="min-h-[36px] px-2.5 py-1 rounded-md bg-[var(--panel-solid)] border border-[var(--bevel-top)] text-[11px] font-mono uppercase text-[var(--text-primary)] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              {copiedCode ? (
+                <>
+                  <Check className="w-3 h-3 text-[#10B981]" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3 h-3 text-[var(--text-secondary)]" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
 
         {/* Recessed Search Trigger */}
         <button
           type="button"
           onClick={onOpenSearch}
-          className="w-full h-9 px-3 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex items-center justify-between text-xs text-[var(--text-secondary)] transition cursor-pointer"
+          className="w-full min-h-[44px] md:min-h-0 h-11 md:h-9 px-3 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex items-center justify-between text-sm md:text-xs text-[var(--text-secondary)] transition cursor-pointer"
         >
           <span className="flex items-center gap-2 truncate">
-            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-            <span className="truncate">Search...</span>
+            <Search className="w-4 h-4 md:w-3.5 md:h-3.5 text-[var(--text-muted)] shrink-0" />
+            <span className="truncate">Search chats and messages...</span>
           </span>
-          <kbd className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">
+          <kbd className="hidden md:inline font-mono text-[10px] text-[var(--text-muted)] shrink-0">
             ⌘K
           </kbd>
         </button>
@@ -105,7 +171,7 @@ export default function ConversationSidebar({
                 key={tab.id}
                 type="button"
                 onClick={() => onFilterChange(tab.id)}
-                className={`py-1 rounded-md text-[11px] font-medium transition cursor-pointer ${
+                className={`min-h-[40px] md:min-h-0 py-2 md:py-1 rounded-md text-xs md:text-[11px] font-medium transition cursor-pointer ${
                   active
                     ? "quartz-facet bg-[var(--panel-solid)] border-t border-l border-[var(--bevel-top)] text-[var(--text-primary)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -144,7 +210,7 @@ export default function ConversationSidebar({
                 key={conv.id}
                 type="button"
                 onClick={() => onSelectConversation(conv.id)}
-                className={`relative w-full p-2.5 rounded-lg flex items-center gap-3 text-left transition cursor-pointer ${
+                className={`relative w-full min-h-[64px] md:min-h-0 p-2.5 rounded-lg flex items-center gap-3 text-left transition cursor-pointer ${
                   isSelected
                     ? "quartz-facet border-t border-r border-b border-[var(--bevel-bottom)] border-l-2 border-l-[var(--text-primary)]"
                     : "border border-transparent hover:bg-[var(--hover-surface)]/75"

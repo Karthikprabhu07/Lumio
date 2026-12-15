@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Paperclip, Image, X, FileText, Loader2 } from "lucide-react";
+import { Paperclip, Image, X, FileText, Loader2, ArrowUpRight } from "lucide-react";
 import { playSendTick } from "../utils/soundEngine";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -195,7 +195,7 @@ export default function MessageComposer({
   const canSend = Boolean(text.trim() || (selectedFile && !editingMessage)) && !sending;
 
   return (
-    <div className="mx-3 sm:mx-4 mb-[max(0.85rem,env(safe-area-inset-bottom))] mt-1 shrink-0">
+    <div className="mx-2 sm:mx-4 mb-[max(0.5rem,env(safe-area-inset-bottom))] sm:mb-4 mt-1 shrink-0">
       <input
         ref={fileInputRef}
         type="file"
@@ -303,7 +303,7 @@ export default function MessageComposer({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-2.5 flex items-center gap-2">
+        <form onSubmit={handleSubmit} className="p-2 sm:p-2.5 flex items-center gap-1.5 sm:gap-2">
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
@@ -311,9 +311,9 @@ export default function MessageComposer({
               onClick={() => fileInputRef.current?.click()}
               title="Attach file (max 5 MB)"
               aria-label="Attach file"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 transition cursor-pointer"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1 px-0 sm:px-2.5 sm:py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 transition cursor-pointer"
             >
-              <Paperclip className="w-3.5 h-3.5" />
+              <Paperclip className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">+ Attach</span>
             </button>
             <button
@@ -322,9 +322,9 @@ export default function MessageComposer({
               onClick={() => imageInputRef.current?.click()}
               title="Upload image (max 5 MB)"
               aria-label="Upload image"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 transition cursor-pointer"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1 px-0 sm:px-2.5 sm:py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 transition cursor-pointer"
             >
-              <Image className="w-3.5 h-3.5" />
+              <Image className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">+ Image</span>
             </button>
           </div>
@@ -336,7 +336,7 @@ export default function MessageComposer({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder={`Message ${recipientName}...`}
-            className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none max-h-32 py-1.5 px-1 focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none max-h-32 py-1.5 px-1.5 focus:outline-none"
           />
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -346,13 +346,14 @@ export default function MessageComposer({
             <button
               type="submit"
               disabled={!canSend}
+              title="Send message"
               aria-label="Send message"
-              className="px-4 py-2 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] disabled:opacity-35 text-[var(--action-ink)] font-mono text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-11 h-11 sm:w-10 sm:h-10 shrink-0 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] disabled:opacity-30 text-[var(--action-ink)] inline-flex items-center justify-center transition cursor-pointer active:scale-95"
             >
               {sending ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <span>Send ↵</span>
+                <ArrowUpRight className="w-4.5 h-4.5" strokeWidth={2.25} />
               )}
             </button>
           </div>
