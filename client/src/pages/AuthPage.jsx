@@ -1,16 +1,34 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, CheckCheck, Shield, Loader2, Sun, Moon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 
+const AUTH_NOTES = [
+  {
+    code: "01",
+    title: "Session Persistence",
+    detail: "Authenticated via HttpOnly JWT cookie with seamless session restore.",
+  },
+  {
+    code: "02",
+    title: "Verified Room Membership",
+    detail: "Every channel read, write, and socket room join is authorized server-side.",
+  },
+  {
+    code: "03",
+    title: "Optimistic Type & File Ledger",
+    detail: "Instant local composition paired with durable MongoDB & Cloudinary storage.",
+  },
+];
+
 export default function AuthPage({ onAuthSuccess, initialMode }) {
   const { login, register } = useAuth();
-  const { isLight, toggleTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
+  const isDark = theme === "dark";
   const resolvedInitialMode =
     initialMode || (searchParams.get("mode") === "register" ? "register" : "login");
 
@@ -66,138 +84,117 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] grid grid-cols-1 lg:grid-cols-2 transition-colors duration-200">
-      {/* Left Showcase Panel */}
-      <div className="hidden lg:flex flex-col justify-between p-12 border-r border-[var(--border-subtle)] bg-dot-grid bg-ambient-teal">
-        <div className="flex items-center gap-2.5">
-          <span className="font-display text-sm font-bold tracking-[0.22em]">LUMIO</span>
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-teal)] opacity-60" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-teal)]" />
+    <div className="min-h-[100dvh] bg-[var(--paper)] text-[var(--ink)] grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--rule)]">
+      {/* Left Broadsheet Specification */}
+      <div className="hidden lg:flex flex-col justify-between p-12 bg-[var(--sheet)]">
+        <div className="flex items-center gap-2">
+          <span className="font-serif-ledger text-[22px] leading-none font-medium tracking-[-0.02em]">
+            LUMIO
           </span>
+          <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden="true">
+            <circle cx="5" cy="5" r="3.75" fill="var(--signal)" />
+          </svg>
         </div>
 
-        <div className="space-y-8 max-w-md">
-          <h1 className="font-display text-4xl font-extrabold tracking-tight leading-tight">
-            Real-time messaging, stripped down to what matters.
-          </h1>
+        <div className="max-w-lg space-y-8">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)] mb-3">
+              LIGHT TABLE LEDGER
+            </p>
+            <h1 className="font-serif-ledger text-4xl xl:text-5xl font-normal tracking-[-0.02em] leading-[1.08] text-[var(--ink)]">
+              Focused real-time messaging for calm desks.
+            </h1>
+          </div>
 
-          <div className="space-y-3">
-            <div
-              style={{
-                backgroundColor: "var(--bubble-in-bg)",
-                color: "var(--bubble-in-text)",
-              }}
-              className="p-4 rounded-2xl rounded-bl-md border border-[var(--border-subtle)] text-sm shadow-sm animate-msg-in"
-            >
-              <p className="font-mono text-[10px] uppercase text-[var(--text-secondary)] mb-1">
-                ARIA CHEN • 14:21
-              </p>
-              <p>Are the WebSocket room guards live on staging?</p>
-            </div>
-
-            <div
-              style={{
-                background: "var(--bubble-out-bg)",
-                color: "var(--bubble-out-text)",
-              }}
-              className="ml-8 p-4 rounded-2xl rounded-br-md text-sm shadow-md animate-msg-in"
-            >
-              <p>Yes—JWT verified on handshake, persisted directly to MongoDB.</p>
-              <div className="mt-1.5 flex items-center justify-end gap-1 font-mono text-[10px] opacity-80">
-                <span>14:22</span>
-                <CheckCheck className="w-3.5 h-3.5 text-[#5EEAD4]" />
+          <div className="divide-y divide-[var(--rule)] border-t border-b border-[var(--rule)]">
+            {AUTH_NOTES.map((item) => (
+              <div key={item.code} className="py-4 grid grid-cols-[44px_1fr] gap-3 items-baseline">
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)]">
+                  {item.code}
+                </span>
+                <div>
+                  <p className="font-serif-ledger text-lg text-[var(--ink)]">{item.title}</p>
+                  <p className="font-serif-ledger text-sm text-[var(--ink-2)] mt-0.5">
+                    {item.detail}
+                  </p>
+                </div>
               </div>
-            </div>
-
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[var(--bubble-in-bg)] border border-[var(--border-subtle)]">
-              <span className="flex items-center gap-1">
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--accent-teal)] animate-typing-dot"
-                  style={{ animationDelay: "0ms" }}
-                />
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--accent-teal)] animate-typing-dot"
-                  style={{ animationDelay: "160ms" }}
-                />
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--accent-teal)] animate-typing-dot"
-                  style={{ animationDelay: "320ms" }}
-                />
-              </span>
-              <span className="font-mono text-[10px] text-[var(--text-secondary)]">
-                Aria is typing
-              </span>
-            </div>
+            ))}
           </div>
         </div>
 
-        <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-          MERN + SOCKET.IO • STANDARD SECURE MESSAGING
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+          JWT SESSION · BCRYPT HASHED CREDENTIALS
         </p>
       </div>
 
-      {/* Right Tactile Floating Auth Card */}
-      <div className="relative flex items-center justify-center p-5 sm:p-10">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={isLight ? "Switch to Obsidian Dark" : "Switch to Warm Alabaster Light"}
-          className="absolute top-5 right-5 p-2 rounded-xl spatial-panel text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
-        >
-          {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-        </button>
-
-        <div className="w-full max-w-md spatial-panel rounded-2xl p-6 sm:p-8 space-y-6 animate-msg-in">
-          <div className="lg:hidden flex items-center gap-2.5">
-            <span className="font-display text-sm font-bold tracking-[0.22em]">LUMIO</span>
-            <span className="w-2 h-2 rounded-full bg-[var(--accent-teal)]" />
+      {/* Right Entry Sheet */}
+      <div className="relative flex flex-col justify-center items-center p-5 sm:p-10 bg-[var(--paper)]">
+        <div className="w-full max-w-md flex items-center justify-between mb-6">
+          <div className="lg:hidden flex items-center gap-2">
+            <span className="font-serif-ledger text-[22px] leading-none font-medium tracking-[-0.02em]">
+              LUMIO
+            </span>
+            <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden="true">
+              <circle cx="5" cy="5" r="3.75" fill="var(--signal)" />
+            </svg>
           </div>
+          <span className="hidden lg:inline font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+            SIGN IN / REGISTER
+          </span>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to Paper light theme" : "Switch to Darkroom dark theme"}
+            className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] border-b border-[var(--rule-strong)] pb-0.5 cursor-pointer"
+          >
+            {isDark ? "DARKROOM" : "PAPER"}
+          </button>
+        </div>
 
+        <div className="w-full max-w-md bg-[var(--sheet)] border border-[var(--rule-strong)] rounded-[2px] p-6 sm:p-8 space-y-6">
           <div>
-            <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
-              {mode === "login" ? "Welcome back" : "Create your workspace"}
+            <h2 className="font-serif-ledger text-[28px] leading-tight text-[var(--ink)]">
+              {mode === "login" ? "Welcome back" : "Open an account"}
             </h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">
+            <p className="font-serif-ledger text-[15px] text-[var(--ink-2)] mt-1">
               {mode === "login"
-                ? "Sign in to continue your real-time conversations."
-                : "Register an account to join private chats and group rooms."}
+                ? "Sign in to continue to your live correspondence ledger."
+                : "Register to start private threads and group rooms."}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+          <div className="flex items-center gap-6 border-b border-[var(--rule)]">
             <button
               type="button"
               onClick={() => handleModeChange("login")}
-              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`pb-2 font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer ${
                 mode === "login"
-                  ? "bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
+                  : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
               }`}
             >
-              Sign In
+              SIGN IN
             </button>
             <button
               type="button"
               onClick={() => handleModeChange("register")}
-              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`pb-2 font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer ${
                 mode === "register"
-                  ? "bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
+                  : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
               }`}
             >
-              Create Account
+              CREATE ACCOUNT
             </button>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-[var(--status-unread-soft)] border border-[var(--status-unread)]/50 text-xs text-[var(--text-primary)] flex items-start gap-2.5 animate-msg-in"
+              className="p-3 border border-[var(--signal)] rounded-[2px] bg-[var(--paper)] font-mono text-[11px] text-[var(--ink)] flex items-start gap-2"
             >
-              <span className="font-mono text-[10px] uppercase text-[var(--status-unread)] pt-0.5 shrink-0 font-semibold">
-                ERR
-              </span>
+              <span className="text-[var(--signal)] font-semibold shrink-0">ERR</span>
               <span>{error}</span>
             </div>
           )}
@@ -206,8 +203,8 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
             {mode === "register" && (
               <>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                    Full Name
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
+                    FULL NAME
                   </label>
                   <input
                     type="text"
@@ -217,14 +214,14 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
                     autoComplete="name"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Karthik Prabhu"
-                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[var(--accent-teal)] focus:ring-2 focus:ring-[var(--accent-teal-ring)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
+                    placeholder="Your full name"
+                    className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                    Username
+                  <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
+                    USERNAME
                   </label>
                   <input
                     type="text"
@@ -234,16 +231,16 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
                     autoComplete="username"
                     value={form.username}
                     onChange={(e) => setForm({ ...form, username: e.target.value })}
-                    placeholder="karthik"
-                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[var(--accent-teal)] focus:ring-2 focus:ring-[var(--accent-teal-ring)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
+                    placeholder="handle"
+                    className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)] focus:outline-none"
                   />
                 </div>
               </>
             )}
 
             <div>
-              <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                Email
+              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
+                EMAIL ADDRESS
               </label>
               <input
                 type="email"
@@ -252,13 +249,13 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="you@example.com"
-                className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[var(--accent-teal)] focus:ring-2 focus:ring-[var(--accent-teal-ring)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
+                className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                Password
+              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
+                PASSWORD
               </label>
               <div className="relative">
                 <input
@@ -268,16 +265,16 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="••••••••"
-                  className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:border-[var(--accent-teal)] focus:ring-2 focus:ring-[var(--accent-teal-ring)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
+                  placeholder="Minimum 6 characters"
+                  className="w-full h-10 pl-3 pr-16 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? "HIDE" : "SHOW"}
                 </button>
               </div>
             </div>
@@ -285,26 +282,21 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-11 mt-2 rounded-xl bg-[var(--accent-teal)] hover:bg-[var(--accent-teal-hover)] disabled:opacity-60 text-[var(--accent-on-teal)] text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+              className="w-full h-10 mt-2 rounded-[2px] bg-[var(--signal)] disabled:opacity-50 text-[var(--signal-ink)] font-mono text-[11px] font-medium uppercase tracking-[0.08em] cursor-pointer"
             >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  {mode === "login" ? "Signing In..." : "Creating Account..."}
-                </>
-              ) : (
-                <>
-                  {mode === "login" ? "Sign In to Lumio" : "Create Lumio Account"}
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
+              {submitting
+                ? mode === "login"
+                  ? "SIGNING IN…"
+                  : "CREATING ACCOUNT…"
+                : mode === "login"
+                  ? "SIGN IN TO LUMIO →"
+                  : "CREATE LUMIO ACCOUNT →"}
             </button>
           </form>
 
-          <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center gap-2 font-mono text-[10px] uppercase text-[var(--text-secondary)]">
-            <Shield className="w-3.5 h-3.5 text-[var(--accent-teal)] shrink-0" />
-            <span>JWT Protected • bcrypt Hashed Credentials</span>
-          </div>
+          <p className="pt-4 border-t border-[var(--rule)] font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+            JWT PROTECTED · BCRYPT HASHED CREDENTIALS
+          </p>
         </div>
       </div>
     </div>

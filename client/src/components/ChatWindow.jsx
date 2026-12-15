@@ -1,54 +1,61 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  Search,
-  PanelRight,
-  Plus,
-  X,
-  MessageSquarePlus,
-  ExternalLink,
-} from "lucide-react";
 import MessageBubble from "./MessageBubble";
 import MessageComposer from "./MessageComposer";
 import { getMessagesRequest } from "../services/chatService";
 
-function formatTimelineDateBadge(messages) {
-  const reference = messages?.[0]?.createdAt ? new Date(messages[0].createdAt) : new Date();
-  if (Number.isNaN(reference.getTime())) return "TODAY";
+function getDateStamp(value) {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) {
+    const fallback = new Date();
+    const d = String(fallback.getDate()).padStart(2, "0");
+    const m = fallback.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+    return `${d} ${m} ${fallback.getFullYear()}`;
+  }
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = date.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+  const year = date.getFullYear();
+  return `${day} ${month} ${year}`;
+}
 
-  const now = new Date();
-  const isToday =
-    reference.getFullYear() === now.getFullYear() &&
-    reference.getMonth() === now.getMonth() &&
-    reference.getDate() === now.getDate();
+function getDateKey(value) {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return "TODAY";
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
 
-  const formatted = reference
-    .toLocaleDateString([], { month: "short", day: "2-digit" })
+function formatWritingLine(conversation) {
+  const raw = conversation?.typingText;
+  if (!raw) {
+    const first = (conversation?.name || "Someone").split(" ")[0];
+    return `${first.toUpperCase()} IS WRITING`;
+  }
+  return raw
+    .replace(/is typing\.{0,3}/i, "IS WRITING")
+    .replace(/are typing\.{0,3}/i, "ARE WRITING")
+    .trim()
     .toUpperCase();
-
-  return isToday ? `TODAY • ${formatted}` : formatted;
 }
 
 function MessageSkeletonStream() {
   return (
-    <div className="space-y-4 py-2">
-      <div className="flex items-end gap-2.5">
-        <div className="w-7 h-7 rounded-xl skeleton-shimmer shrink-0" />
-        <div className="h-12 w-56 rounded-2xl skeleton-shimmer" />
-      </div>
-      <div className="flex justify-end">
-        <div className="h-10 w-64 rounded-2xl skeleton-shimmer" />
-      </div>
-      <div className="flex items-end gap-2.5">
-        <div className="w-7 h-7 rounded-xl skeleton-shimmer shrink-0" />
-        <div className="space-y-1.5">
-          <div className="h-10 w-48 rounded-2xl skeleton-shimmer" />
-          <div className="h-14 w-72 rounded-2xl skeleton-shimmer" />
+    <div className="px-3 sm:px-6 space-y-5 py-2">
+      {[
+        { w1: "w-24", w2: "w-64" },
+        { w1: "w-16", w2: "w-72" },
+        { w1: "w-28", w2: "w-52" },
+        { w1: "w-20", w2: "w-60" },
+      ].map((row, idx) => (
+        <div
+          key={idx}
+          className="grid grid-cols-[72px_1fr] sm:grid-cols-[88px_1fr] gap-3 sm:gap-4"
+        >
+          <div className="h-3 w-12 skeleton-rule mt-1" />
+          <div className="space-y-2">
+            <div className={`h-2.5 ${row.w1} skeleton-rule`} />
+            <div className={`h-4 ${row.w2} max-w-full skeleton-rule`} />
+          </div>
         </div>
-      </div>
-      <div className="flex justify-end">
-        <div className="h-12 w-52 rounded-2xl skeleton-shimmer" />
-      </div>
+      ))}
     </div>
   );
 }
@@ -140,24 +147,26 @@ export default function ChatWindow({
 
   if (!conversation) {
     return (
-      <section className="flex-1 spatial-panel border-0 md:border md:rounded-2xl flex flex-col items-center justify-center p-8 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-4">
-          <MessageSquarePlus className="w-6 h-6 text-[var(--accent-teal)]" />
-        </div>
-        <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-          No Conversation Selected
-        </h3>
-        <p className="text-xs text-[var(--text-secondary)] mt-1.5 max-w-xs leading-relaxed">
-          Choose a thread from the sidebar or start a new private or group conversation.
+      <section className="flex-1 bg-[var(--sheet)] flex flex-col justify-start p-6 sm:p-10 md:p-12 text-left">
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+          MANUSCRIPT STAGE
+        </p>
+        <p className="font-serif-ledger italic text-2xl sm:text-[28px] leading-snug text-[var(--ink)] mt-2 max-w-xl">
+          Select a thread from the index to read or enter correspondence.
+        </p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] mt-3">
+          USE INDEX ON THE LEFT OR PRESS ⌘K TO JUMP DIRECTLY.
         </p>
         {onNewChat && (
-          <button
-            type="button"
-            onClick={onNewChat}
-            className="mt-5 px-4 py-2.5 rounded-xl bg-[var(--accent-teal)] hover:bg-[var(--accent-teal-hover)] text-[var(--accent-on-teal)] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-          >
-            <Plus className="w-4 h-4" /> Start New Conversation
-          </button>
+          <div className="mt-6">
+            <button
+              type="button"
+              onClick={onNewChat}
+              className="px-4 py-2 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] font-mono text-[11px] uppercase tracking-[0.08em] transition-colors cursor-pointer"
+            >
+              NEW THREAD +
+            </button>
+          </div>
         )}
       </section>
     );
@@ -165,57 +174,54 @@ export default function ChatWindow({
 
   const isGroup = conversation.type === "group";
   const displayedMessages = searchResults !== null ? searchResults : messages;
-  const dateBadge = formatTimelineDateBadge(displayedMessages);
+  const memberCount = conversation.members?.length || 0;
+  const statusSummary = isGroup
+    ? `GROUP · ${memberCount} ${memberCount === 1 ? "MEMBER" : "MEMBERS"}`
+    : `${conversation.online ? "LIT" : "DIM"} · DIRECT`;
 
   return (
-    <section className="relative flex-1 spatial-panel border-0 md:border md:rounded-2xl flex flex-col h-full min-w-0 overflow-hidden transition-colors duration-200">
-      {/* Translucent Floating Sticky Header */}
-      <div className="absolute top-0 inset-x-0 z-10 backdrop-blur-xl bg-[var(--bg-panel-translucent)] border-b border-[var(--border-subtle)]">
-        <div className="h-14 px-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={onBackMobile}
-              aria-label="Back to inbox"
-              className="md:hidden p-1.5 -ml-1 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-
-            <div className="relative w-9 h-9 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0">
-              {conversation.initials}
-              {!isGroup && conversation.online && (
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-panel)]" />
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <h2 className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
+    <section className="relative flex-1 bg-[var(--sheet)] flex flex-col h-full min-w-0 overflow-hidden">
+      {/* Ruled Stage Header Row */}
+      <header className="border-b border-[var(--rule)] bg-[var(--sheet)] px-4 sm:px-6 py-3 shrink-0 z-10">
+        <div className="flex items-start sm:items-end justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={onBackMobile}
+                aria-label="Back to index"
+                className="md:hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] border-b border-[var(--rule)] pb-0.5 shrink-0 cursor-pointer"
+              >
+                ← INDEX
+              </button>
+              <h2
+                title={conversation.name}
+                className="font-serif-ledger text-2xl sm:text-[32px] leading-[1.12] font-normal tracking-[-0.02em] text-[var(--ink)] truncate"
+              >
                 {conversation.name}
               </h2>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                {!isGroup && conversation.online ? (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#22C55E]/12 text-[var(--status-online)] font-mono text-[9px] uppercase tracking-wider font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-online)] animate-pulse" />
-                    Online • Active Now
-                  </span>
-                ) : (
-                  <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--text-secondary)] truncate">
-                    {conversation.handle}
-                  </p>
-                )}
-              </div>
             </div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] mt-1 truncate">
+              {!isGroup && conversation.online ? (
+                <>
+                  <span className="text-[var(--signal)] font-semibold">LIT</span>
+                  <span> · DIRECT</span>
+                </>
+              ) : (
+                statusSummary
+              )}
+              {!isGroup && conversation.handle ? ` · ${conversation.handle}` : ""}
+            </p>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-4 shrink-0 pt-1">
             {isGroup && (
               <button
                 type="button"
                 onClick={onInviteMember || onToggleInfo}
-                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
+                className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer transition-colors"
               >
-                <Plus className="w-3.5 h-3.5 text-[var(--accent-teal)]" /> Invite
+                INVITE
               </button>
             )}
             <button
@@ -229,40 +235,40 @@ export default function ChatWindow({
                   return !prev;
                 });
               }}
-              title="Search in conversation"
-              className={`p-2 rounded-xl transition cursor-pointer ${
+              className={`font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer ${
                 searchBarOpen
-                  ? "bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                  ? "border-[var(--signal)] text-[var(--ink)] font-medium"
+                  : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
               }`}
             >
-              <Search className="w-4 h-4" />
+              SEARCH
             </button>
             <button
               type="button"
               onClick={onToggleInfo}
-              title="Toggle info panel"
-              className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+              className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer transition-colors"
             >
-              <PanelRight className="w-4 h-4" />
+              NOTES
             </button>
           </div>
         </div>
 
         {searchBarOpen && (
-          <div className="px-4 py-2 border-t border-[var(--border-subtle)] flex items-center gap-2.5">
-            <Search className="w-3.5 h-3.5 text-[var(--accent-teal)] shrink-0" />
+          <div className="mt-3 pt-2.5 border-t border-[var(--rule)] flex items-center gap-3">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] shrink-0">
+              FIND:
+            </span>
             <input
               autoFocus
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search messages in ${conversation.name}...`}
-              className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+              placeholder={`Search in ${conversation.name}…`}
+              className="flex-1 min-w-0 bg-transparent font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
             />
             {searchResults !== null && (
-              <span className="font-mono text-[10px] uppercase text-[var(--text-secondary)] shrink-0">
-                {searching ? "Searching..." : `${searchResults.length} found`}
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] shrink-0">
+                {searching ? "SEARCHING…" : `${searchResults.length} FOUND`}
               </span>
             )}
             <button
@@ -273,34 +279,24 @@ export default function ChatWindow({
                 setSearchResults(null);
               }}
               aria-label="Close conversation search"
-              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer shrink-0"
             >
-              <X className="w-3.5 h-3.5" />
+              [CLOSE]
             </button>
           </div>
         )}
-      </div>
+      </header>
 
-      {/* Message Timeline (scrolls smoothly beneath translucent header) */}
-      <div
-        className={`flex-1 overflow-y-auto px-4 sm:px-6 pb-3 ${
-          searchBarOpen ? "pt-28" : "pt-18"
-        }`}
-      >
-        <div className="flex items-center justify-center my-2">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-            {searchResults !== null ? `FILTERED • "${searchQuery.trim()}"` : dateBadge}
-          </span>
-        </div>
-
+      {/* Manuscript Stream */}
+      <div className="flex-1 overflow-y-auto py-4">
         {hasMore && !isLoadingMessages && searchResults === null && (
-          <div className="flex justify-center my-3">
+          <div className="px-3 sm:px-6 mb-4">
             <button
               type="button"
               onClick={onLoadOlder}
-              className="px-3.5 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-teal)] font-mono text-[10px] uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+              className="w-full py-2 border-y border-[var(--rule)] font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--paper)] transition-colors cursor-pointer"
             >
-              Load Older Messages
+              LOAD EARLIER ENTRIES
             </button>
           </div>
         )}
@@ -308,74 +304,84 @@ export default function ChatWindow({
         {isLoadingMessages || searching ? (
           <MessageSkeletonStream />
         ) : displayedMessages.length === 0 ? (
-          <div className="min-h-[260px] flex flex-col items-center justify-center text-center py-10">
-            <div className="w-12 h-12 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-3">
-              <MessageSquarePlus className="w-5 h-5 text-[var(--accent-teal)]" />
-            </div>
-            <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
-              {searchResults !== null ? "No matching messages" : "Start the conversation"}
-            </p>
-            {searchResults === null && (
-              <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-xs">
-                Say hello to {conversation.name} or share an image or document below.
+          <div className="px-3 sm:px-6 py-8 grid grid-cols-[72px_1fr] sm:grid-cols-[88px_1fr] gap-3 sm:gap-4">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] pt-1">
+              {getDateStamp()}
+            </span>
+            <div className="space-y-1.5 text-left">
+              <p className="font-serif-ledger italic text-[20px] leading-snug text-[var(--ink)]">
+                {searchResults !== null
+                  ? "No matching entries in this ledger."
+                  : `Nothing entered yet with ${conversation.name}.`}
               </p>
-            )}
+              {searchResults === null && (
+                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+                  WRITE A LINE BELOW OR ATTACH A FILE.
+                </p>
+              )}
+            </div>
           </div>
         ) : (
           <div className="pb-2">
             {displayedMessages.map((msg, idx) => {
               const prevMsg = displayedMessages[idx - 1];
-              const nextMsg = displayedMessages[idx + 1];
-              const isFirstInCluster = !prevMsg || prevMsg.senderId !== msg.senderId;
-              const isLastInCluster = !nextMsg || nextMsg.senderId !== msg.senderId;
+              const currentDayKey = getDateKey(msg.createdAt);
+              const prevDayKey = prevMsg ? getDateKey(prevMsg.createdAt) : null;
+              const isNewDay = idx === 0 || currentDayKey !== prevDayKey;
+              const isFirstInCluster =
+                isNewDay || !prevMsg || prevMsg.senderId !== msg.senderId;
 
               return (
-                <MessageBubble
-                  key={msg.id}
-                  message={msg}
-                  isOwn={msg.senderId === currentUserId}
-                  isGroup={isGroup}
-                  isFirstInCluster={isFirstInCluster}
-                  isLastInCluster={isLastInCluster}
-                  onReply={onReply}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                  onRetry={onRetryMessage}
-                  onPreviewImage={setLightboxImage}
-                />
+                <div key={msg.id}>
+                  {isNewDay && (
+                    <div
+                      className={`flex items-center gap-3 px-3 sm:px-6 ${
+                        idx === 0 ? "mt-1 mb-4" : "my-6"
+                      }`}
+                    >
+                      <span className="flex-1 h-[3px] border-t border-b border-[var(--rule)]" />
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] shrink-0">
+                        {searchResults !== null
+                          ? `FILTER · "${searchQuery.trim().toUpperCase()}"`
+                          : getDateStamp(msg.createdAt)}
+                      </span>
+                      <span className="flex-1 h-[3px] border-t border-b border-[var(--rule)]" />
+                    </div>
+                  )}
+
+                  <MessageBubble
+                    message={msg}
+                    isOwn={msg.senderId === currentUserId}
+                    isFirstInCluster={isFirstInCluster}
+                    onReply={onReply}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                    onRetry={onRetryMessage}
+                    onPreviewImage={setLightboxImage}
+                  />
+                </div>
               );
             })}
           </div>
         )}
 
-        {/* Animated Typing Indicator Pill */}
+        {/* Inline Monospace Writing Caret */}
         {conversation.typing && searchResults === null && (
-          <div className="mt-3 flex items-center gap-2 animate-msg-in">
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[var(--bubble-in-bg)] border border-[var(--border-subtle)]">
-              <span className="flex items-center gap-1">
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--accent-teal)] animate-typing-dot"
-                  style={{ animationDelay: "0ms" }}
-                />
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--accent-teal)] animate-typing-dot"
-                  style={{ animationDelay: "160ms" }}
-                />
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--accent-teal)] animate-typing-dot"
-                  style={{ animationDelay: "320ms" }}
-                />
-              </span>
-              <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                {conversation.typingText || `${conversation.name.split(" ")[0]} is typing`}
-              </span>
-            </div>
+          <div className="mt-4 px-3 sm:px-6 grid grid-cols-[72px_1fr] sm:grid-cols-[88px_1fr] gap-3 sm:gap-4 items-center">
+            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+              LIVE
+            </span>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+              {formatWritingLine(conversation)}
+              <span className="text-[var(--signal)] animate-caret-blink">▌</span>
+            </p>
           </div>
         )}
 
         <div ref={bottomAnchorRef} />
       </div>
 
+      {/* Docked Ledger Composer */}
       <MessageComposer
         conversationId={conversation.id}
         recipientName={conversation.name}
@@ -387,43 +393,47 @@ export default function ChatWindow({
         onStopTyping={onStopTyping}
       />
 
-      {/* Image Lightbox Preview */}
+      {/* Ruled Lightbox Plate */}
       {lightboxImage && (
         <div
-          className="fixed inset-0 z-50 bg-[var(--backdrop-overlay)] backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[var(--overlay)] flex items-center justify-center p-4"
           onClick={() => setLightboxImage(null)}
         >
           <div
-            className="max-w-3xl w-full spatial-panel rounded-2xl overflow-hidden shadow-2xl"
+            className="max-w-3xl w-full bg-[var(--sheet)] border border-[var(--rule-strong)] rounded-[2px] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 h-12 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
-              <span className="font-mono text-xs text-[var(--text-primary)] truncate">
+            <div className="px-4 h-11 border-b border-[var(--rule)] flex items-center justify-between gap-3">
+              <span
+                title={lightboxImage.name}
+                className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] truncate"
+              >
                 {lightboxImage.name}
               </span>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-4 shrink-0">
                 <a
                   href={lightboxImage.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-teal)] text-[11px] font-mono text-[var(--text-primary)] inline-flex items-center gap-1.5"
+                  className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)] hover:underline underline-offset-4"
                 >
-                  Open <ExternalLink className="w-3 h-3" />
+                  OPEN ↗
                 </a>
                 <button
                   type="button"
                   onClick={() => setLightboxImage(null)}
-                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  aria-label="Close image preview"
+                  className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  [ESC]
                 </button>
               </div>
             </div>
-            <div className="bg-black/40 flex items-center justify-center p-3">
+            <div className="bg-[var(--paper)] flex items-center justify-center p-4">
               <img
                 src={lightboxImage.url}
                 alt={lightboxImage.name}
-                className="max-h-[75dvh] w-auto object-contain rounded-xl"
+                className="max-h-[75dvh] w-auto object-contain border border-[var(--rule)]"
               />
             </div>
           </div>

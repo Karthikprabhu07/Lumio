@@ -1,16 +1,4 @@
-import {
-  Check,
-  CheckCheck,
-  Clock,
-  RotateCcw,
-  FileText,
-  Download,
-  Image,
-  Reply,
-  Pencil,
-  Trash2,
-  Maximize2,
-} from "lucide-react";
+import { useState } from "react";
 
 function getFileExtension(filename = "") {
   const parts = String(filename).split(".");
@@ -18,47 +6,60 @@ function getFileExtension(filename = "") {
   return parts.pop().slice(0, 4).toUpperCase();
 }
 
-function getBubbleRadiusClass(isOwn, isFirstInCluster, isLastInCluster) {
-  if (isFirstInCluster && isLastInCluster) {
-    return isOwn ? "rounded-2xl rounded-br-md" : "rounded-2xl rounded-bl-md";
+function normalizeReactions(reactions) {
+  if (!reactions) return [];
+  if (Array.isArray(reactions)) {
+    return reactions
+      .filter(Boolean)
+      .map((item, idx) => {
+        if (typeof item === "string") return { key: `${item}-${idx}`, label: item };
+        const label = item.label || item.emoji || item.symbol || "";
+        const count = item.count ?? item.total ?? 1;
+        return {
+          key: item.id || label || idx,
+          label: `${label ? `${label} ` : ""}+${count}`.trim(),
+        };
+      })
+      .filter((r) => r.label);
   }
-  if (isFirstInCluster && !isLastInCluster) {
-    return isOwn ? "rounded-2xl rounded-br-md" : "rounded-2xl rounded-bl-md";
+  if (typeof reactions === "object") {
+    return Object.entries(reactions)
+      .filter(([, count]) => Number(count) > 0)
+      .map(([key, count]) => ({
+        key,
+        label: `+${count}`,
+      }));
   }
-  if (!isFirstInCluster && !isLastInCluster) {
-    return isOwn ? "rounded-2xl rounded-r-md" : "rounded-2xl rounded-l-md";
-  }
-  return isOwn
-    ? "rounded-2xl rounded-tr-md rounded-br-sm"
-    : "rounded-2xl rounded-tl-md rounded-bl-sm";
+  return [];
 }
 
 export default function MessageBubble({
   message,
   isOwn,
-  isGroup,
   isFirstInCluster = true,
-  isLastInCluster = true,
   onReply,
   onEdit,
   onDelete,
   onRetry,
   onPreviewImage,
 }) {
-  const showAvatar = isGroup && !isOwn && isLastInCluster;
-  const reserveAvatarSpace = isGroup && !isOwn && !isLastInCluster;
-  const showSenderName = isGroup && !isOwn && isFirstInCluster;
-  const radiusClass = getBubbleRadiusClass(isOwn, isFirstInCluster, isLastInCluster);
+  const [touchActionsOpen, setTouchActionsOpen] = useState(false);
+
   const isSending = message.status === "sending";
   const isFailed = message.status === "failed";
+  const reactionTags = normalizeReactions(message.reactions);
 
-  const renderTicks = () => {
+  const renderGutterStatus = () => {
     if (!isOwn) return null;
 
     if (isSending) {
       return (
-        <span title="Sending" aria-label="Sending" className="inline-flex">
-          <Clock className="w-3 h-3 opacity-70" />
+        <span
+          title="Sending"
+          aria-label="Sending"
+          className="font-mono text-[10px] tracking-[0.04em] text-[var(--ink-2)]"
+        >
+          ···
         </span>
       );
     }
@@ -67,253 +68,287 @@ export default function MessageBubble({
       return (
         <button
           type="button"
-          onClick={() => onRetry?.(message)}
-          title="Failed to send. Click to retry."
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--status-unread)]/20 text-[var(--status-unread)] hover:bg-[var(--status-unread)]/30 font-mono text-[10px] font-semibold transition cursor-pointer"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRetry?.(message);
+          }}
+          title="Failed to send. Retry."
+          className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--signal)] underline underline-offset-2 font-semibold cursor-pointer"
         >
-          <RotateCcw className="w-2.5 h-2.5" />
-          Retry
+          RETRY
         </button>
       );
     }
 
     if (message.status === "read") {
       return (
-        <span title="Read" aria-label="Read" className="inline-flex">
-          <CheckCheck className="w-3.5 h-3.5 text-[#5EEAD4]" />
+        <span
+          title="Read"
+          aria-label="Read"
+          className="font-mono text-[11px] tracking-[-0.15em] text-[var(--signal)] font-medium"
+        >
+          ✓✓
         </span>
       );
     }
 
     if (message.status === "delivered") {
       return (
-        <span title="Delivered" aria-label="Delivered" className="inline-flex">
-          <CheckCheck className="w-3.5 h-3.5 opacity-70" />
+        <span
+          title="Delivered"
+          aria-label="Delivered"
+          className="font-mono text-[11px] tracking-[-0.15em] text-[var(--ink-2)]"
+        >
+          ✓✓
         </span>
       );
     }
 
     return (
-      <span title="Sent" aria-label="Sent" className="inline-flex">
-        <Check className="w-3.5 h-3.5 opacity-70" />
+      <span
+        title="Sent"
+        aria-label="Sent"
+        className="font-mono text-[11px] text-[var(--ink-2)]"
+      >
+        ✓
       </span>
     );
   };
 
   return (
-    <div
-      className={`animate-msg-in group flex items-end gap-2.5 ${
-        isOwn ? "justify-end" : "justify-start"
-      } ${isFirstInCluster ? "mt-3.5 first:mt-0" : "mt-1"}`}
+    <article
+      onClick={() => setTouchActionsOpen((prev) => !prev)}
+      className={`group px-3 sm:px-6 grid grid-cols-[72px_1fr] sm:grid-cols-[88px_1fr] gap-3 sm:gap-4 items-start ${
+        isFirstInCluster ? "mt-5 first:mt-0" : "mt-1.5"
+      }`}
     >
-      {showAvatar && (
-        <div className="w-7 h-7 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center font-mono text-[10px] font-semibold text-[var(--text-primary)] shrink-0 mb-0.5">
-          {message.senderInitials}
+      {/* Left Metadata Gutter (88px on sm+) */}
+      <div className="pt-[3px] flex flex-col items-start gap-1 select-none min-w-0">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <time className="font-mono text-[11px] leading-[1.4] tracking-[0.04em] text-[var(--ink-2)] tabular-nums">
+            {message.timestamp}
+          </time>
+          {renderGutterStatus()}
         </div>
-      )}
-      {reserveAvatarSpace && <div className="w-7 shrink-0" />}
 
-      <div
-        className={`relative max-w-[84%] sm:max-w-[68%] flex flex-col ${
-          isOwn ? "items-end" : "items-start"
-        }`}
-      >
-        {/* Sleek Floating Pill Hover Action Toolbar */}
+        {/* Hover / Focus / Touch Actions Row in Gutter */}
         {!isSending && (
           <div
-            className={`hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-md opacity-0 scale-95 pointer-events-none group-hover:opacity-100 group-hover:scale-100 group-hover:pointer-events-auto transition-all duration-150 mb-1 ${
-              isOwn ? "self-end" : "self-start"
+            onClick={(e) => e.stopPropagation()}
+            className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] uppercase tracking-[0.06em] transition-opacity duration-150 ${
+              touchActionsOpen
+                ? "opacity-100"
+                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
             }`}
           >
             {!isFailed && (
               <button
                 type="button"
-                onClick={() => onReply(message)}
-                title="Reply"
-                className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--accent-teal)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+                onClick={() => {
+                  setTouchActionsOpen(false);
+                  onReply(message);
+                }}
+                className="text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
               >
-                <Reply className="w-3.5 h-3.5" />
+                REPLY
+              </button>
+            )}
+            {isOwn && !isFailed && message.content && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTouchActionsOpen(false);
+                  onEdit(message);
+                }}
+                className="text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
+              >
+                EDIT
               </button>
             )}
             {isOwn && (
-              <>
-                {!isFailed && message.content && (
-                  <button
-                    type="button"
-                    onClick={() => onEdit(message)}
-                    title="Edit"
-                    className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onDelete(message.id)}
-                  title="Delete"
-                  className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--status-unread)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => {
+                  setTouchActionsOpen(false);
+                  onDelete(message.id);
+                }}
+                className="text-[var(--ink-2)] hover:text-[var(--signal)] cursor-pointer"
+              >
+                DEL
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Right Manuscript Column */}
+      <div
+        className={`min-w-0 ${
+          isOwn ? "animate-type-set" : "animate-entry-in"
+        }`}
+      >
+        {isFirstInCluster && (
+          <div className="mb-1 flex items-center gap-2">
+            {isOwn ? (
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] border-b-2 border-[var(--signal)] pb-[1px]">
+                YOU
+              </span>
+            ) : (
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+                {message.senderName}
+              </span>
             )}
           </div>
         )}
 
-        {showSenderName && (
-          <span className="text-[11px] font-medium text-[var(--text-secondary)] mb-1 ml-1">
-            {message.senderName}
-          </span>
-        )}
-
-        {/* Message Bubble */}
         <div
-          style={
-            isOwn
-              ? {
-                  background: "var(--bubble-out-bg)",
-                  color: "var(--bubble-out-text)",
-                }
-              : {
-                  backgroundColor: "var(--bubble-in-bg)",
-                  color: "var(--bubble-in-text)",
-                }
-          }
-          className={`${radiusClass} px-4 py-2.5 text-sm leading-relaxed transition-all ${
-            isOwn
-              ? isFailed
-                ? "shadow-sm ring-1 ring-[var(--status-unread)]/70"
-                : isSending
-                  ? "shadow-sm opacity-90"
-                  : "shadow-sm"
-              : "border border-[var(--border-subtle)] shadow-xs"
+          className={`min-w-0 ${
+            isOwn ? "border-l-2 border-[var(--signal)] pl-3.5" : ""
           }`}
         >
+          {/* Quoted Reply Thread Line */}
           {message.replyTo && (
-            <div
-              className={`mb-2 pl-2.5 pr-2 py-1.5 border-l-2 border-[var(--accent-teal)] rounded-lg text-xs ${
-                isOwn
-                  ? "bg-black/20 text-white/85"
-                  : "bg-[var(--bg-panel)]/70 text-[var(--text-secondary)]"
-              }`}
-            >
-              <p className="font-semibold text-[11px]">{message.replyTo.senderName}</p>
-              <p className="truncate opacity-85">{message.replyTo.content}</p>
+            <div className="mb-2 pl-3 border-l border-[var(--ink-2)] max-w-[64ch]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+                ↳ {message.replyTo.senderName}
+              </p>
+              <p
+                title={message.replyTo.content}
+                className="font-serif-ledger italic text-[15px] leading-[1.45] text-[var(--ink-2)] truncate mt-0.5"
+              >
+                {message.replyTo.content}
+              </p>
             </div>
           )}
 
+          {/* Inline Image Attachment */}
           {message.attachment?.type === "image" && (
-            <div
-              className={`mb-2 rounded-xl overflow-hidden border ${
-                isOwn
-                  ? "border-white/15 bg-black/15"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-panel)]"
-              }`}
-            >
+            <figure className="my-1.5 max-w-sm border border-[var(--rule)] rounded-[2px] bg-[var(--paper)] p-1.5">
               {message.attachment.url ? (
-                <div className="relative group/img">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onPreviewImage
-                        ? onPreviewImage(message.attachment)
-                        : window.open(message.attachment.url, "_blank", "noopener,noreferrer")
-                    }
-                    className="block w-full text-left cursor-pointer"
-                  >
-                    <div className="overflow-hidden">
-                      <img
-                        src={message.attachment.url}
-                        alt={message.attachment.name || "Uploaded image"}
-                        className="max-h-64 w-full sm:w-72 object-cover group-hover/img:scale-[1.03] transition-transform duration-300"
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="px-2.5 py-1.5 flex items-center justify-between gap-2 font-mono text-[10px] opacity-80">
-                      <span className="truncate">{message.attachment.name}</span>
-                      {message.attachment.size && (
-                        <span className="shrink-0">{message.attachment.size}</span>
-                      )}
-                    </div>
-                  </button>
-                  <span className="pointer-events-none absolute top-2 right-2 p-1.5 rounded-lg bg-black/55 backdrop-blur-md text-white opacity-0 group-hover/img:opacity-100 transition">
-                    <Maximize2 className="w-3.5 h-3.5" />
-                  </span>
-                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPreviewImage
+                      ? onPreviewImage(message.attachment)
+                      : window.open(
+                          message.attachment.url,
+                          "_blank",
+                          "noopener,noreferrer"
+                        );
+                  }}
+                  className="block w-full text-left cursor-pointer"
+                >
+                  <img
+                    src={message.attachment.url}
+                    alt={message.attachment.name || "Uploaded image"}
+                    className="max-h-72 w-full object-cover rounded-[2px] border border-[var(--rule)]"
+                    loading="lazy"
+                  />
+                </button>
               ) : (
-                <div className="h-36 w-full sm:w-64 flex flex-col items-center justify-center gap-2 bg-dot-grid px-4">
-                  <Image className="w-6 h-6 opacity-60" />
-                  <span className="font-mono text-[10px] uppercase opacity-75 truncate max-w-full">
-                    {message.attachment.name}
-                  </span>
+                <div className="h-32 flex items-center justify-center border border-[var(--rule)] font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+                  [IMAGE UNAVAILABLE]
                 </div>
               )}
-            </div>
+              <figcaption className="pt-1.5 px-0.5 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink-2)]">
+                <span title={message.attachment.name} className="truncate">
+                  {message.attachment.name}
+                </span>
+                {message.attachment.size && (
+                  <span className="shrink-0 tabular-nums">
+                    {message.attachment.size}
+                  </span>
+                )}
+              </figcaption>
+            </figure>
           )}
 
+          {/* Ruled File Attachment Box */}
           {message.attachment?.type === "file" && (
-            <div
-              className={`mb-2 p-2.5 rounded-xl border flex items-center justify-between gap-3 ${
-                isOwn
-                  ? "border-white/15 bg-black/15 text-white"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-primary)]"
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className={`w-8 h-8 rounded-lg font-mono text-[9px] font-bold flex items-center justify-center shrink-0 ${
-                    isOwn
-                      ? "bg-white/15 text-white"
-                      : "bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]"
-                  }`}
+            <div className="my-1.5 max-w-[54ch] border border-[var(--rule-strong)] rounded-[2px] bg-[var(--paper)] px-3 py-2 flex items-center justify-between gap-3">
+              <div className="flex items-baseline gap-2.5 min-w-0">
+                <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--ink)] font-medium shrink-0">
+                  [{getFileExtension(message.attachment.name)}]
+                </span>
+                <span
+                  title={message.attachment.name}
+                  className="font-serif-ledger text-[15px] text-[var(--ink)] truncate"
                 >
-                  {getFileExtension(message.attachment.name) || (
-                    <FileText className="w-4 h-4" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium truncate">{message.attachment.name}</p>
-                  <p className="font-mono text-[10px] opacity-70">{message.attachment.size}</p>
-                </div>
+                  {message.attachment.name}
+                </span>
+                {message.attachment.size && (
+                  <span className="font-mono text-[11px] text-[var(--ink-2)] tabular-nums shrink-0">
+                    {message.attachment.size}
+                  </span>
+                )}
               </div>
+
               {message.attachment.url ? (
                 <a
                   href={message.attachment.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   download={message.attachment.name}
-                  aria-label="Download file"
-                  className="p-1.5 rounded-lg border border-current/20 hover:bg-white/10 transition cursor-pointer shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)] hover:underline underline-offset-4 shrink-0"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  DOWNLOAD
                 </a>
               ) : (
-                <span
-                  aria-label="Download file"
-                  className="p-1.5 rounded-lg border border-current/15 opacity-50 shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5" />
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] shrink-0">
+                  PENDING
                 </span>
               )}
             </div>
           )}
 
-          {message.content && (
-            <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          {/* Body Text */}
+          {message.deleted ? (
+            <p className="font-serif-ledger italic text-[18px] leading-[1.55] max-w-[68ch] text-[var(--ink-2)]">
+              Entry deleted.
+            </p>
+          ) : (
+            message.content && (
+              <p
+                className={`font-serif-ledger text-[18px] leading-[1.55] max-w-[68ch] whitespace-pre-wrap break-words ${
+                  isSending
+                    ? "text-[var(--ink-2)]"
+                    : message.edited
+                      ? "italic text-[var(--ink-2)]"
+                      : "text-[var(--ink)]"
+                }`}
+              >
+                {message.content}
+              </p>
+            )
           )}
 
-          <div
-            style={isOwn ? { color: "var(--bubble-out-muted)" } : undefined}
-            className={`mt-1.5 flex items-center justify-end gap-1.5 font-mono text-[10px] ${
-              isOwn ? "" : "text-[var(--text-secondary)]"
-            }`}
-          >
-            {message.edited && <span>(edited)</span>}
-            <span>{message.timestamp}</span>
-            {renderTicks()}
-          </div>
+          {/* Edited / Reactions / Failed Metadata Line */}
+          {(message.edited || isFailed || reactionTags.length > 0) && (
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              {message.edited && (
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] italic text-[var(--ink-2)]">
+                  EDITED
+                </span>
+              )}
+              {isFailed && (
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--signal)]">
+                  FAILED TO SEND
+                </span>
+              )}
+              {reactionTags.map((tag) => (
+                <span
+                  key={tag.key}
+                  className="px-1.5 py-0.5 border border-[var(--rule)] rounded-[2px] font-mono text-[10px] text-[var(--ink-2)]"
+                >
+                  {tag.label}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }

@@ -1,24 +1,34 @@
-import { Plus, Search, MessageSquarePlus } from "lucide-react";
-
 function SidebarSkeletonRows() {
   return (
-    <div className="p-2.5 space-y-2">
+    <div className="divide-y divide-[var(--rule)]">
       {Array.from({ length: 6 }).map((_, idx) => (
-        <div
-          key={idx}
-          className="px-3 py-3 rounded-xl flex items-center gap-3 bg-[var(--bg-elevated)]/50"
-        >
-          <div className="w-10 h-10 rounded-xl skeleton-shimmer shrink-0" />
+        <div key={idx} className="px-4 py-3.5 flex items-start gap-3">
+          <div className="w-2.5 h-2.5 mt-2 skeleton-rule shrink-0" />
           <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <div className="h-3.5 w-28 rounded-md skeleton-shimmer" />
-              <div className="h-2.5 w-10 rounded-md skeleton-shimmer" />
+              <div className="h-4 w-32 skeleton-rule" />
+              <div className="h-2.5 w-10 skeleton-rule" />
             </div>
-            <div className="h-3 w-44 rounded-md skeleton-shimmer" />
+            <div className="h-3 w-44 skeleton-rule" />
           </div>
         </div>
       ))}
     </div>
+  );
+}
+
+function PresenceCircle({ lit }) {
+  return (
+    <svg viewBox="0 0 10 10" className="w-2 h-2 shrink-0" aria-hidden="true">
+      <circle
+        cx="5"
+        cy="5"
+        r="3.75"
+        fill={lit ? "var(--signal)" : "none"}
+        stroke={lit ? "var(--signal)" : "var(--ink-2)"}
+        strokeWidth="1.25"
+      />
+    </svg>
   );
 }
 
@@ -32,6 +42,13 @@ export default function ConversationSidebar({
   onNewChat,
   onOpenSearch,
 }) {
+  const counts = {
+    all: conversations.length,
+    direct: conversations.filter((c) => c.type === "private").length,
+    groups: conversations.filter((c) => c.type === "group").length,
+    unread: conversations.filter((c) => c.unread > 0).length,
+  };
+
   const filtered = conversations.filter((conv) => {
     if (filter === "direct") return conv.type === "private";
     if (filter === "groups") return conv.type === "group";
@@ -40,24 +57,29 @@ export default function ConversationSidebar({
   });
 
   const onlineContacts = conversations.filter((c) => c.type === "private" && c.online);
+  const totalOnlineThreads = conversations.filter((c) => c.online).length;
 
   return (
-    <aside className="w-full md:w-[320px] spatial-panel border-0 md:border md:rounded-2xl flex flex-col h-full overflow-hidden shrink-0 transition-colors duration-200">
-      {/* Mobile Search Trigger + Active Now Rail */}
-      <div className="md:hidden px-3.5 pt-3 space-y-3">
+    <aside className="w-full md:w-[300px] bg-[var(--paper)] flex flex-col h-full overflow-hidden shrink-0">
+      {/* Mobile Quick Search Line + Online Contacts Strip */}
+      <div className="md:hidden px-4 pt-3 pb-2 border-b border-[var(--rule)] space-y-3">
         <button
           type="button"
           onClick={onOpenSearch}
-          className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center gap-2.5 text-xs text-[var(--text-secondary)]"
+          className="w-full h-9 border-b border-[var(--rule-strong)] flex items-center justify-between text-left cursor-pointer"
         >
-          <Search className="w-3.5 h-3.5 text-[var(--accent-teal)]" />
-          <span>Search messages or people...</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+            SEARCH LEDGER…
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)]">
+            ⌘K
+          </span>
         </button>
 
         {onlineContacts.length > 0 && (
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-2">
-              Active Now ({onlineContacts.length})
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-2">
+              LIT NOW ({onlineContacts.length})
             </p>
             <div className="flex items-center gap-3 overflow-x-auto pb-1">
               {onlineContacts.map((person) => (
@@ -65,13 +87,15 @@ export default function ConversationSidebar({
                   key={person.id}
                   type="button"
                   onClick={() => onSelectConversation(person.id)}
-                  className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer group"
+                  className="flex flex-col items-center gap-1 shrink-0 cursor-pointer"
                 >
-                  <div className="relative w-11 h-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] ring-2 ring-[var(--status-online)]/35 flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] group-hover:scale-105 transition">
+                  <div className="relative w-9 h-9 rounded-[2px] bg-[var(--sheet)] border border-[var(--rule-strong)] flex items-center justify-center font-mono text-[11px] font-medium text-[var(--ink)]">
                     {person.initials}
-                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-panel)]" />
+                    <span className="absolute -top-1 -right-1">
+                      <PresenceCircle lit />
+                    </span>
                   </div>
-                  <span className="text-[11px] text-[var(--text-secondary)] truncate max-w-14">
+                  <span className="font-mono text-[10px] uppercase text-[var(--ink-2)] truncate max-w-14">
                     {person.name.split(" ")[0]}
                   </span>
                 </button>
@@ -81,128 +105,150 @@ export default function ConversationSidebar({
         )}
       </div>
 
-      {/* Segmented Filter Pill Bar + Teal "+ New" Button */}
-      <div className="px-3.5 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-0.5 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+      {/* Masthead Index Header */}
+      <div className="px-4 py-2.5 border-b border-[var(--rule)] flex items-center justify-between shrink-0">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
+          INDEX
+        </span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+          {String(filtered.length).padStart(2, "0")} FILED
+        </span>
+      </div>
+
+      {/* Text Filter Tabs with Live Counts + Full-Width New Thread CTA */}
+      <div className="px-4 py-2.5 border-b border-[var(--rule)] space-y-2.5 shrink-0">
+        <div className="flex items-center justify-between gap-2 overflow-x-auto">
           {[
-            { id: "all", label: "All" },
-            { id: "direct", label: "Direct" },
-            { id: "groups", label: "Groups" },
-            { id: "unread", label: "Unread" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onFilterChange(tab.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
-                filter === tab.id
-                  ? "bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+            { id: "all", label: "All", count: counts.all },
+            { id: "direct", label: "Direct", count: counts.direct },
+            { id: "groups", label: "Groups", count: counts.groups },
+            { id: "unread", label: "Unread", count: counts.unread },
+          ].map((tab) => {
+            const isActive = filter === tab.id;
+            const highlightUnread = tab.id === "unread" && tab.count > 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onFilterChange(tab.id)}
+                className={`pb-1 font-mono text-[10px] uppercase tracking-[0.06em] border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
+                    : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {tab.label}{" "}
+                <span className={highlightUnread ? "text-[var(--signal)]" : ""}>
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <button
           type="button"
           onClick={onNewChat}
-          className="hidden md:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--accent-teal)] hover:bg-[var(--accent-teal-hover)] text-[var(--accent-on-teal)] text-xs font-semibold transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer shrink-0 shadow-xs"
+          className="w-full px-3 py-1.5 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] font-mono text-[11px] uppercase tracking-[0.08em] flex items-center justify-between transition-colors cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" /> New
+          <span>NEW THREAD</span>
+          <span>+</span>
         </button>
       </div>
 
-      {/* Conversation List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1">
+      {/* Hairline-Separated Conversation Rows */}
+      <div className="flex-1 overflow-y-auto divide-y divide-[var(--rule)]">
         {isLoading ? (
           <SidebarSkeletonRows />
         ) : filtered.length === 0 ? (
-          <div className="h-full min-h-64 flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center mb-3">
-              <MessageSquarePlus className="w-5 h-5 text-[var(--accent-teal)]" />
-            </div>
-            <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
-              No conversations here
+          <div className="p-5 space-y-2 text-left">
+            <p className="font-serif-ledger italic text-[17px] leading-snug text-[var(--ink)]">
+              No correspondence filed under this filter.
             </p>
-            <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-52">
-              Start a private message or create a workspace group with + New.
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+              PRESS NEW THREAD + ABOVE TO BEGIN.
             </p>
-            <button
-              type="button"
-              onClick={onNewChat}
-              className="mt-4 px-3.5 py-2 rounded-xl bg-[var(--accent-teal)] hover:bg-[var(--accent-teal-hover)] text-[var(--accent-on-teal)] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> Start New Chat
-            </button>
           </div>
         ) : (
           filtered.map((conv) => {
             const isSelected = conv.id === selectedId;
             const hasUnread = conv.unread > 0;
+            const isGroup = conv.type === "group";
+            const groupChips = isGroup
+              ? (conv.members || []).slice(0, 3)
+              : [];
+
             return (
               <button
                 key={conv.id}
                 type="button"
                 onClick={() => onSelectConversation(conv.id)}
-                className={`relative w-full px-3 py-3 rounded-xl flex items-center gap-3 text-left transition-all duration-150 cursor-pointer ${
+                className={`relative w-full px-4 py-3 text-left flex items-start gap-3 transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-[var(--accent-teal-soft)] border border-[var(--accent-teal)]/25"
-                    : "border border-transparent hover:bg-[var(--bg-hover)]"
+                    ? "bg-[var(--sheet)] border-l-[3px] border-l-[var(--signal)] pl-[13px]"
+                    : "hover:bg-[var(--sheet)]/60"
                 }`}
               >
-                {isSelected && (
-                  <span className="absolute left-1 top-2.5 bottom-2.5 w-[3px] rounded-full bg-[var(--accent-teal)] shadow-[0_0_10px_var(--accent-teal)]" />
-                )}
-
-                <div
-                  className={`relative w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0 ${
-                    conv.online && conv.type === "private"
-                      ? "border-[var(--status-online)]/40"
-                      : "border-[var(--border-subtle)]"
-                  }`}
-                >
-                  {conv.initials}
-                  {conv.online && conv.type === "private" && (
-                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-panel)]" />
+                {/* Left Presence Circle or Overlapping Group Initials */}
+                <div className="pt-1.5 shrink-0">
+                  {isGroup ? (
+                    <div className="flex items-center">
+                      {groupChips.length > 0 ? (
+                        groupChips.map((m, idx) => (
+                          <span
+                            key={m.id || idx}
+                            className="w-5 h-5 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] flex items-center justify-center font-mono text-[9px] uppercase text-[var(--ink)] -ml-1.5 first:ml-0"
+                          >
+                            {m.initials}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="w-6 h-6 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] flex items-center justify-center font-mono text-[9px] uppercase text-[var(--ink)]">
+                          {conv.initials}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <PresenceCircle lit={Boolean(conv.online)} />
                   )}
                 </div>
 
+                {/* Name + One-line Preview + Time + Unread Square */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-baseline justify-between gap-2">
                     <span
-                      className={`text-sm truncate ${
+                      title={conv.name}
+                      className={`font-serif-ledger text-[17px] leading-snug truncate ${
                         hasUnread
-                          ? "font-bold text-[var(--text-primary)]"
-                          : "font-semibold text-[var(--text-primary)]"
+                          ? "font-semibold text-[var(--ink)]"
+                          : "font-normal text-[var(--ink)]"
                       }`}
                     >
                       {conv.name}
                     </span>
-                    <span className="font-mono text-[10px] text-[var(--text-secondary)] shrink-0">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink-2)] shrink-0">
                       {conv.timestamp}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 mt-0.5">
                     <p
-                      className={`text-xs truncate ${
+                      className={`text-[13px] leading-snug truncate ${
                         hasUnread
-                          ? "font-medium text-[var(--text-primary)]"
-                          : "text-[var(--text-secondary)]"
+                          ? "text-[var(--ink)] font-medium"
+                          : "text-[var(--ink-2)]"
                       }`}
                     >
                       {conv.typing ? (
-                        <span className="text-[var(--accent-teal)] font-mono text-[11px] animate-pulse">
-                          typing...
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--signal)]">
+                          WRITING<span className="animate-caret-blink">▌</span>
                         </span>
                       ) : (
-                        conv.lastMessage
+                        conv.lastMessage || "No messages yet"
                       )}
                     </p>
                     {hasUnread && (
-                      <span className="px-1.5 py-0.5 min-w-5 text-center rounded-full bg-[var(--status-unread)] text-white font-mono text-[10px] font-semibold shrink-0">
+                      <span className="min-w-5 h-5 px-1 rounded-[2px] bg-[var(--signal)] text-[var(--signal-ink)] font-mono text-[10px] font-medium flex items-center justify-center shrink-0">
                         {conv.unread}
                       </span>
                     )}
@@ -212,6 +258,12 @@ export default function ConversationSidebar({
             );
           })
         )}
+      </div>
+
+      {/* Index Footer Rule */}
+      <div className="px-4 py-2 border-t border-[var(--rule)] flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] shrink-0">
+        <span>{totalOnlineThreads} ONLINE</span>
+        <span>{conversations.length} TOTAL</span>
       </div>
     </aside>
   );

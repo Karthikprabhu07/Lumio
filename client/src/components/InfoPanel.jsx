@@ -1,18 +1,4 @@
 import { useEffect, useState } from "react";
-import {
-  X,
-  VolumeX,
-  Volume2,
-  Search,
-  Image,
-  FileText,
-  Plus,
-  MoreHorizontal,
-  LogOut,
-  Users,
-  Shield,
-  UserMinus,
-} from "lucide-react";
 import { searchUsersRequest } from "../services/chatService";
 
 function getFileExtension(filename = "") {
@@ -50,7 +36,11 @@ export default function InfoPanel({
   }, [conversation?.id]);
 
   useEffect(() => {
-    if (inviteOpenSignal > 0 && conversation?.type === "group" && conversation?.isCurrentUserAdmin) {
+    if (
+      inviteOpenSignal > 0 &&
+      conversation?.type === "group" &&
+      conversation?.isCurrentUserAdmin
+    ) {
       setAddingMember(true);
     }
   }, [inviteOpenSignal, conversation?.type, conversation?.isCurrentUserAdmin]);
@@ -83,6 +73,9 @@ export default function InfoPanel({
 
   const isGroup = conversation.type === "group";
   const isAdmin = Boolean(conversation.isCurrentUserAdmin);
+  const sharedMedia = conversation.sharedMedia || [];
+  const sharedFiles = conversation.sharedFiles || [];
+  const mutualGroups = conversation.mutualGroups || [];
 
   const handleAddMember = async (userId) => {
     setActionError("");
@@ -140,49 +133,85 @@ export default function InfoPanel({
     <>
       <div
         onClick={onClose}
-        className="xl:hidden fixed inset-0 bg-[var(--backdrop-overlay)] backdrop-blur-sm z-30"
+        className="xl:hidden fixed inset-0 bg-[var(--overlay)] z-30"
       />
 
-      <aside className="fixed xl:static right-0 top-0 bottom-0 z-40 w-[300px] spatial-panel xl:rounded-2xl backdrop-blur-2xl bg-[var(--bg-panel-translucent)] xl:bg-[var(--bg-panel)] flex flex-col h-full overflow-y-auto shrink-0 transition-colors duration-200">
-        <div className="h-14 px-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)]">
-            {isGroup ? "Group Directory" : "Contact Dossier"}
+      <aside className="fixed xl:static right-0 top-0 bottom-0 z-40 w-[300px] bg-[var(--sheet)] border-l border-[var(--rule)] flex flex-col h-full overflow-y-auto shrink-0">
+        {/* Column Masthead */}
+        <div className="px-4 py-2.5 border-b border-[var(--rule)] flex items-center justify-between shrink-0">
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+            NOTES
           </span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close panel"
-            className="p-1.5 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+            aria-label="Close notes panel"
+            className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            [CLOSE]
           </button>
         </div>
 
-        {/* Hero Profile Card with Subtle Radial Glow */}
-        <div className="relative p-5 border-b border-[var(--border-subtle)] flex flex-col items-center text-center overflow-hidden">
-          <div className="pointer-events-none absolute top-0 inset-x-0 h-28 bg-[radial-gradient(circle_at_50%_20%,var(--accent-teal-soft),transparent_70%)]" />
-
-          <div className="relative w-16 h-16 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-md flex items-center justify-center font-display text-lg font-bold text-[var(--text-primary)]">
-            {conversation.initials}
-            {!isGroup && conversation.online && (
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-panel)]" />
-            )}
-          </div>
-          <h3 className="relative mt-3 font-display text-base font-bold text-[var(--text-primary)]">
-            {conversation.name}
-          </h3>
-          <p className="relative font-mono text-[10px] uppercase text-[var(--text-secondary)] mt-0.5">
-            {conversation.handle}
+        {/* Contact or Group Dossier */}
+        <div className="p-4 border-b border-[var(--rule)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-3">
+            {isGroup ? "CHANNEL" : "CONTACT"}
           </p>
+
+          <div className="flex items-start gap-3">
+            <div className="relative w-16 h-16 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] flex items-center justify-center font-serif-ledger text-xl font-medium text-[var(--ink)] shrink-0">
+              {conversation.initials}
+              {!isGroup && conversation.online && (
+                <svg
+                  viewBox="0 0 10 10"
+                  className="absolute -top-1 -right-1 w-2.5 h-2.5"
+                  aria-hidden="true"
+                >
+                  <circle cx="5" cy="5" r="4" fill="var(--signal)" />
+                </svg>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h3
+                title={conversation.name}
+                className="font-serif-ledger text-[26px] leading-[1.1] font-normal text-[var(--ink)] break-words"
+              >
+                {conversation.name}
+              </h3>
+              {conversation.handle && (
+                <p
+                  title={conversation.handle}
+                  className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mt-1 truncate"
+                >
+                  {conversation.handle}
+                </p>
+              )}
+              {!isGroup && (
+                <p className="font-mono text-[10px] uppercase tracking-[0.08em] mt-1">
+                  <span
+                    className={
+                      conversation.online
+                        ? "text-[var(--signal)] font-semibold"
+                        : "text-[var(--ink-2)]"
+                    }
+                  >
+                    {conversation.online ? "LIT · ACTIVE" : "DIM · OFFLINE"}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+
           {(isGroup ? conversation.description : conversation.bio) && (
-            <p className="relative text-xs text-[var(--text-secondary)] mt-2.5 leading-relaxed">
+            <p className="font-serif-ledger text-[15px] leading-relaxed text-[var(--ink-2)] mt-3">
               {isGroup ? conversation.description : conversation.bio}
             </p>
           )}
 
           {actionError && (
-            <p className="mt-3 w-full text-left font-mono text-[10px] text-[var(--status-unread)] bg-[var(--status-unread-soft)] border border-[var(--status-unread)]/40 rounded-xl px-2.5 py-2">
-              {actionError}
+            <p className="mt-3 p-2.5 border border-[var(--signal)] rounded-[2px] bg-[var(--paper)] font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--signal)]">
+              ERR: {actionError}
             </p>
           )}
 
@@ -191,36 +220,31 @@ export default function InfoPanel({
               <button
                 type="button"
                 onClick={() => setAddingMember((prev) => !prev)}
-                className="relative mt-4 w-full py-2.5 rounded-xl bg-[var(--accent-teal)] hover:bg-[var(--accent-teal-hover)] text-[var(--accent-on-teal)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                className="mt-4 w-full py-2 px-3 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] font-mono text-[11px] uppercase tracking-[0.08em] flex items-center justify-between transition-colors cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> {addingMember ? "Close Picker" : "Add Member"}
+                <span>{addingMember ? "CLOSE PICKER" : "ADD MEMBER"}</span>
+                <span>{addingMember ? "−" : "+"}</span>
               </button>
             )
           ) : (
-            <div className="relative mt-4 grid grid-cols-3 gap-2 w-full">
+            <div className="mt-4 pt-3 border-t border-[var(--rule)] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => onToggleMute?.(conversation.id)}
-                className={`py-2 rounded-xl border flex flex-col items-center gap-1 text-[10px] font-mono uppercase cursor-pointer transition ${
+                className={`font-mono text-[11px] uppercase tracking-[0.08em] cursor-pointer ${
                   conversation.muted
-                    ? "bg-[var(--accent-teal-soft)] border-[var(--accent-teal)]/50 text-[var(--accent-teal)]"
-                    : "bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "text-[var(--signal)] font-semibold underline underline-offset-4"
+                    : "text-[var(--ink-2)] hover:text-[var(--ink)]"
                 }`}
               >
-                {conversation.muted ? (
-                  <Volume2 className="w-3.5 h-3.5 text-[var(--accent-teal)]" />
-                ) : (
-                  <VolumeX className="w-3.5 h-3.5" />
-                )}
-                <span>{conversation.muted ? "Muted" : "Mute"}</span>
+                {conversation.muted ? "UNMUTE" : "MUTE"}
               </button>
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+                className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5" />
-                <span>Search</span>
+                SEARCH
               </button>
               <button
                 type="button"
@@ -228,31 +252,30 @@ export default function InfoPanel({
                   const el = document.getElementById("lumio-shared-media");
                   el?.scrollIntoView({ behavior: "smooth" });
                 }}
-                className="py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+                className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
               >
-                <Image className="w-3.5 h-3.5" />
-                <span>Media</span>
+                MEDIA
               </button>
             </div>
           )}
 
           {isGroup && addingMember && (
-            <div className="mt-3 w-full text-left space-y-2 p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            <div className="mt-3 p-2.5 border border-[var(--rule-strong)] rounded-[2px] bg-[var(--paper)] space-y-2">
               <input
                 type="text"
                 value={memberQuery}
                 onChange={(e) => setMemberQuery(e.target.value)}
-                placeholder="Search user to add..."
-                className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus:border-[var(--accent-teal)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                placeholder="Search user to add…"
+                className="w-full h-8 px-2 bg-[var(--sheet)] border border-[var(--rule)] focus:border-[var(--signal)] font-serif-ledger text-sm text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
               />
-              <div className="max-h-36 overflow-y-auto divide-y divide-[var(--border-subtle)]">
+              <div className="max-h-36 overflow-y-auto divide-y divide-[var(--rule)]">
                 {loadingCandidates ? (
-                  <p className="py-3 text-center font-mono text-[10px] uppercase text-[var(--text-secondary)]">
-                    Searching...
+                  <p className="py-2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+                    SEARCHING…
                   </p>
                 ) : candidateUsers.length === 0 ? (
-                  <p className="py-3 text-center font-mono text-[10px] uppercase text-[var(--text-secondary)]">
-                    No users available
+                  <p className="py-2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+                    NO USERS AVAILABLE
                   </p>
                 ) : (
                   candidateUsers.map((candidate) => (
@@ -261,17 +284,22 @@ export default function InfoPanel({
                       type="button"
                       disabled={busy}
                       onClick={() => handleAddMember(candidate.id)}
-                      className="w-full py-2 px-2 flex items-center justify-between gap-2 hover:bg-[var(--bg-hover)] rounded-lg text-left cursor-pointer"
+                      className="w-full py-2 px-1 flex items-center justify-between gap-2 hover:bg-[var(--sheet)] text-left cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                        <p
+                          title={candidate.name}
+                          className="font-serif-ledger text-sm text-[var(--ink)] truncate"
+                        >
                           {candidate.name}
                         </p>
-                        <p className="font-mono text-[10px] text-[var(--text-secondary)] truncate">
+                        <p className="font-mono text-[10px] uppercase text-[var(--ink-2)] truncate">
                           {candidate.handle}
                         </p>
                       </div>
-                      <Plus className="w-3.5 h-3.5 text-[var(--accent-teal)] shrink-0" />
+                      <span className="font-mono text-[11px] text-[var(--signal)] shrink-0">
+                        + ADD
+                      </span>
                     </button>
                   ))
                 )}
@@ -280,39 +308,44 @@ export default function InfoPanel({
           )}
         </div>
 
+        {/* Group Members */}
         {isGroup && conversation.members && (
-          <div className="p-4 border-b border-[var(--border-subtle)]">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] mb-3">
-              Members ({String(conversation.members.length).padStart(2, "0")})
+          <div className="p-4 border-b border-[var(--rule)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-3">
+              MEMBERS ({String(conversation.members.length).padStart(2, "0")})
             </p>
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[var(--rule)] border-t border-[var(--rule)]">
               {conversation.members.map((member) => {
                 const isMe = member.id === currentUserId;
                 const menuOpen = openMenuMemberId === member.id;
                 return (
-                  <div key={member.id} className="space-y-1.5">
+                  <div key={member.id} className="py-2.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="relative w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center font-mono text-[10px] font-semibold text-[var(--text-primary)] shrink-0">
+                        <div className="relative w-7 h-7 rounded-[2px] bg-[var(--paper)] border border-[var(--rule)] flex items-center justify-center font-mono text-[10px] uppercase text-[var(--ink)] shrink-0">
                           {member.initials}
                           {member.online && (
-                            <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-panel)]" />
+                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-[var(--signal)]" />
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                          <p
+                            title={member.name}
+                            className="font-serif-ledger text-[15px] text-[var(--ink)] truncate"
+                          >
                             {member.name}
                             {isMe ? " (You)" : ""}
                           </p>
-                          <p className="font-mono text-[10px] text-[var(--text-secondary)] truncate">
+                          <p className="font-mono text-[10px] uppercase text-[var(--ink-2)] truncate">
                             {member.handle}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+
+                      <div className="flex items-center gap-2 shrink-0">
                         {member.isAdmin && (
-                          <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded-md border border-[var(--accent-teal)]/35 bg-[var(--accent-teal-soft)] text-[var(--accent-teal)] font-medium">
-                            Admin
+                          <span className="font-mono text-[9px] uppercase tracking-[0.08em] px-1 py-0.5 border border-[var(--rule-strong)] rounded-[2px] text-[var(--ink)]">
+                            ADMIN
                           </span>
                         )}
                         {isAdmin && !isMe && (
@@ -324,33 +357,31 @@ export default function InfoPanel({
                               )
                             }
                             aria-label={`Manage ${member.name}`}
-                            className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                            className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
                           >
-                            <MoreHorizontal className="w-3.5 h-3.5" />
+                            {menuOpen ? "[−]" : "[…]"}
                           </button>
                         )}
                       </div>
                     </div>
 
                     {isAdmin && !isMe && menuOpen && (
-                      <div className="ml-10 p-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex flex-col gap-1">
+                      <div className="ml-9 p-2 border border-[var(--rule)] rounded-[2px] bg-[var(--paper)] flex flex-col gap-1.5">
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => handleToggleAdmin(member)}
-                          className="w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] inline-flex items-center gap-2 cursor-pointer"
+                          className="text-left font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] hover:text-[var(--signal)] cursor-pointer"
                         >
-                          <Shield className="w-3 h-3 text-[var(--accent-teal)]" />
-                          {member.isAdmin ? "Dismiss Admin" : "Make Admin"}
+                          {member.isAdmin ? "DISMISS ADMIN" : "MAKE ADMIN"}
                         </button>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => handleRemoveMember(member.id)}
-                          className="w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] text-[var(--status-unread)] hover:bg-[var(--bg-hover)] inline-flex items-center gap-2 cursor-pointer"
+                          className="text-left font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--signal)] hover:underline cursor-pointer"
                         >
-                          <UserMinus className="w-3 h-3" />
-                          Remove Member
+                          REMOVE MEMBER
                         </button>
                       </div>
                     )}
@@ -361,127 +392,134 @@ export default function InfoPanel({
           </div>
         )}
 
-        {!isGroup && conversation.sharedMedia && conversation.sharedMedia.length > 0 && (
-          <div id="lumio-shared-media" className="p-4 border-b border-[var(--border-subtle)]">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] mb-3">
-              Shared Media
+        {/* Real Shared Media & Files */}
+        {(sharedMedia.length > 0 || sharedFiles.length > 0) && (
+          <div id="lumio-shared-media" className="p-4 border-b border-[var(--rule)] space-y-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+              MEDIA &amp; FILES
             </p>
-            <div className="grid grid-cols-3 gap-2">
-              {conversation.sharedMedia.map((media) =>
-                media.url ? (
-                  <a
-                    key={media.id}
-                    href={media.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="aspect-square rounded-xl border border-[var(--border-subtle)] overflow-hidden bg-[var(--bg-elevated)] block hover:border-[var(--accent-teal)] transition group"
-                    title={media.label}
-                  >
-                    <img
-                      src={media.url}
-                      alt={media.label}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
-                      loading="lazy"
-                    />
-                  </a>
-                ) : (
-                  <div
-                    key={media.id}
-                    className="aspect-square rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-end p-1.5"
-                  >
-                    <span className="font-mono text-[8px] text-[var(--text-secondary)] truncate">
-                      {media.label}
-                    </span>
-                  </div>
-                )
-              )}
+
+            {sharedMedia.length > 0 && (
+              <div className="grid grid-cols-2 gap-2">
+                {sharedMedia.map((media) =>
+                  media.url ? (
+                    <a
+                      key={media.id}
+                      href={media.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={media.label}
+                      className="block border border-[var(--rule)] hover:border-[var(--rule-strong)] rounded-[2px] bg-[var(--paper)] overflow-hidden transition-colors"
+                    >
+                      <img
+                        src={media.url}
+                        alt={media.label}
+                        className="aspect-square w-full object-cover"
+                        loading="lazy"
+                      />
+                      {media.label && (
+                        <p className="px-1.5 py-1 border-t border-[var(--rule)] font-mono text-[9px] uppercase text-[var(--ink-2)] truncate">
+                          {media.label}
+                        </p>
+                      )}
+                    </a>
+                  ) : (
+                    <div
+                      key={media.id}
+                      className="aspect-square border border-[var(--rule)] rounded-[2px] bg-[var(--paper)] flex items-end p-1.5"
+                    >
+                      <span
+                        title={media.label}
+                        className="font-mono text-[9px] uppercase text-[var(--ink-2)] truncate"
+                      >
+                        {media.label}
+                      </span>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+
+            {sharedFiles.length > 0 && (
+              <div className="divide-y divide-[var(--rule)] border-t border-b border-[var(--rule)]">
+                {sharedFiles.map((file) => {
+                  const ext = getFileExtension(file.name);
+                  const rowBody = (
+                    <>
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="font-mono text-[10px] uppercase text-[var(--ink-2)] shrink-0">
+                          [{ext}]
+                        </span>
+                        <span
+                          title={file.name}
+                          className="font-serif-ledger text-sm text-[var(--ink)] truncate"
+                        >
+                          {file.name}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[10px] uppercase text-[var(--ink-2)] tabular-nums shrink-0">
+                        {file.size || file.date}
+                      </span>
+                    </>
+                  );
+
+                  return file.url ? (
+                    <a
+                      key={file.id}
+                      href={file.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={file.name}
+                      className="py-2 flex items-baseline justify-between gap-2 hover:bg-[var(--paper)] transition-colors"
+                    >
+                      {rowBody}
+                    </a>
+                  ) : (
+                    <div
+                      key={file.id}
+                      className="py-2 flex items-baseline justify-between gap-2"
+                    >
+                      {rowBody}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Mutual Channels (Only when derivable from real data) */}
+        {!isGroup && mutualGroups.length > 0 && (
+          <div className="p-4 border-b border-[var(--rule)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-2.5">
+              MUTUAL CHANNELS
+            </p>
+            <div className="divide-y divide-[var(--rule)] border-t border-[var(--rule)]">
+              {mutualGroups.map((group) => (
+                <div
+                  key={group}
+                  className="py-2 font-serif-ledger text-[15px] text-[var(--ink)] truncate"
+                  title={group}
+                >
+                  {group}
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {conversation.sharedFiles && conversation.sharedFiles.length > 0 && (
-          <div className="p-4 border-b border-[var(--border-subtle)]">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] mb-3">
-              Files
-            </p>
-            <div className="space-y-2">
-              {conversation.sharedFiles.map((file) => {
-                const ext = getFileExtension(file.name);
-                const inner = (
-                  <>
-                    <div className="w-8 h-8 rounded-lg bg-[var(--accent-teal-soft)] text-[var(--accent-teal)] font-mono text-[9px] font-bold flex items-center justify-center shrink-0">
-                      {ext || <FileText className="w-4 h-4" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-                        {file.name}
-                      </p>
-                      <p className="font-mono text-[10px] text-[var(--text-secondary)]">
-                        {file.size} • {file.date}
-                      </p>
-                    </div>
-                  </>
-                );
-
-                return file.url ? (
-                  <a
-                    key={file.id}
-                    href={file.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    download={file.name}
-                    className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-teal)]/60 flex items-center gap-2.5 transition"
-                  >
-                    {inner}
-                  </a>
-                ) : (
-                  <div
-                    key={file.id}
-                    className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center gap-2.5"
-                  >
-                    {inner}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="p-4 mt-auto">
-          {isGroup ? (
+        {isGroup && (
+          <div className="p-4 mt-auto">
             <button
               type="button"
               disabled={busy}
               onClick={handleLeaveGroup}
-              className="w-full py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--status-unread)]/70 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--status-unread)] flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-full py-2 px-3 rounded-[2px] border border-[var(--rule-strong)] text-[var(--signal)] hover:bg-[var(--signal)] hover:text-[var(--signal-ink)] font-mono text-[11px] uppercase tracking-[0.08em] transition-colors cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" /> Leave Group
+              LEAVE GROUP
             </button>
-          ) : (
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] mb-2.5">
-                Mutual Groups
-              </p>
-              {conversation.mutualGroups && conversation.mutualGroups.length > 0 ? (
-                <div className="space-y-1.5">
-                  {conversation.mutualGroups.map((group) => (
-                    <div
-                      key={group}
-                      className="flex items-center gap-2 text-xs text-[var(--text-primary)] px-2.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
-                    >
-                      <Users className="w-3.5 h-3.5 text-[var(--accent-teal)]" />
-                      <span>{group}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="font-mono text-[10px] uppercase text-[var(--text-muted)]">
-                  No mutual groups
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </aside>
     </>
   );

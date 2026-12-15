@@ -11,7 +11,7 @@ const getInitialTheme = () => {
   } catch {
     // Ignore storage unavailability
   }
-  return "dark";
+  return "light";
 };
 
 export function ThemeProvider({ children }) {

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, ArrowRight, X, MessageSquare, Users } from "lucide-react";
 import { searchMessagesRequest, searchUsersRequest } from "../services/chatService";
 import { useSocket } from "../context/SocketContext";
 
@@ -36,8 +35,12 @@ export default function SearchModal({
           (filter === "all" || filter === "messages") && trimmed.length > 0;
 
         const [usersRes, msgsRes] = await Promise.all([
-          shouldSearchUsers ? searchUsersRequest(trimmed, 12) : Promise.resolve({ users: [] }),
-          shouldSearchMessages ? searchMessagesRequest(trimmed, 12) : Promise.resolve({ messages: [] }),
+          shouldSearchUsers
+            ? searchUsersRequest(trimmed, 12)
+            : Promise.resolve({ users: [] }),
+          shouldSearchMessages
+            ? searchMessagesRequest(trimmed, 12)
+            : Promise.resolve({ messages: [] }),
         ]);
 
         if (!active) return;
@@ -134,13 +137,20 @@ export default function SearchModal({
 
   if (!isOpen) return null;
 
-  const highlightMatch = (text) => {
+  const highlightMatch = (text, isActive) => {
     if (!q || !text) return text;
     const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const parts = String(text).split(new RegExp(`(${escaped})`, "gi"));
     return parts.map((part, i) =>
       part.toLowerCase() === q ? (
-        <span key={i} className="text-[var(--accent-teal)] font-semibold">
+        <span
+          key={i}
+          className={
+            isActive
+              ? "underline decoration-2 decoration-[var(--signal)] font-semibold"
+              : "text-[var(--signal)] font-semibold"
+          }
+        >
           {part}
         </span>
       ) : (
@@ -154,232 +164,261 @@ export default function SearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[var(--backdrop-overlay)] backdrop-blur-sm flex items-start justify-center pt-14 sm:pt-22 px-4"
+      className="fixed inset-0 z-50 bg-[var(--overlay)] flex items-start justify-center pt-0 sm:pt-12 sm:px-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl spatial-panel backdrop-blur-2xl bg-[var(--bg-panel-translucent)] border border-[var(--border-strong)] rounded-2xl overflow-hidden shadow-2xl animate-msg-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search ledger"
+        className="w-full max-w-2xl bg-[var(--sheet)] border-b sm:border border-[var(--rule-strong)] sm:rounded-[2px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Command Input */}
-        <div className="flex items-center gap-3 px-4 h-14 border-b border-[var(--border-subtle)]">
-          <Search className="w-4 h-4 text-[var(--accent-teal)] shrink-0" />
+        {/* Top Newsreader Command Input */}
+        <div className="flex items-center gap-3 px-4 sm:px-5 h-14 border-b border-[var(--rule)]">
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)] font-semibold shrink-0">
+            ⌘K
+          </span>
           <input
             autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search people, groups, or messages..."
-            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+            placeholder="Search people, groups, messages, or files…"
+            className="w-full bg-transparent font-serif-ledger text-xl sm:text-2xl text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="hidden sm:inline-flex font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            aria-label="Close search"
+            className="font-mono text-[10px] uppercase tracking-[0.08em] px-1.5 py-0.5 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] cursor-pointer shrink-0 transition-colors"
           >
             ESC
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close search"
-            className="sm:hidden p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60">
-          {["all", "people", "groups", "messages"].map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setFilter(tab)}
-              className={`px-2.5 py-1 rounded-lg font-mono text-[11px] uppercase transition cursor-pointer ${
-                filter === tab
-                  ? "bg-[var(--accent-teal)] text-[var(--accent-on-teal)] font-semibold"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-panel)] border border-[var(--border-subtle)]"
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
+        {/* Underline Filter Bar */}
+        <div className="flex items-center gap-5 px-4 sm:px-5 py-2 border-b border-[var(--rule)] bg-[var(--paper)]">
+          {["all", "people", "groups", "messages"].map((tab) => {
+            const active = filter === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setFilter(tab)}
+                className={`py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer ${
+                  active
+                    ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
+                    : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {tab}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Results */}
-        <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-subtle)]">
-          {matchedConversations.length > 0 && (
-            <div className="p-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 mb-1.5">
-                Active Chats & Groups
-              </p>
-              <div className="space-y-0.5">
-                {matchedConversations.map((c) => {
-                  const idx = runningIdx++;
-                  const isActive = idx === activeIndex;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => {
-                        onSelectConversation(c.id);
-                        onClose();
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition cursor-pointer group ${
-                        isActive ? "bg-[var(--accent-teal-soft)]" : "hover:bg-[var(--bg-hover)]"
+        {/* Ledger Result Lines */}
+        <div className="max-h-[60dvh] sm:max-h-96 overflow-y-auto divide-y divide-[var(--rule)]">
+          {matchedConversations.map((c) => {
+            const idx = runningIdx++;
+            const isActive = idx === activeIndex;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => {
+                  onSelectConversation(c.id);
+                  onClose();
+                }}
+                className={`w-full px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
+                  isActive
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "hover:bg-[var(--paper)] text-[var(--ink)]"
+                }`}
+              >
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.08em] shrink-0 ${
+                      isActive ? "text-[var(--paper)] opacity-80" : "text-[var(--ink-2)]"
+                    }`}
+                  >
+                    [THREAD]
+                  </span>
+                  <span
+                    title={c.name}
+                    className="font-serif-ledger text-[17px] truncate"
+                  >
+                    {highlightMatch(c.name, isActive)}
+                  </span>
+                  {c.handle && (
+                    <span
+                      className={`hidden sm:inline font-mono text-[10px] uppercase truncate ${
+                        isActive ? "text-[var(--paper)] opacity-75" : "text-[var(--ink-2)]"
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0">
-                          {c.type === "group" ? <Users className="w-3.5 h-3.5" /> : c.initials}
-                        </div>
-                        <div className="truncate">
-                          <p className="text-sm font-medium text-[var(--text-primary)] truncate">
-                            {highlightMatch(c.name)}
-                          </p>
-                          <p className="font-mono text-[10px] text-[var(--text-secondary)] uppercase">
-                            {c.handle}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="flex items-center gap-1 font-mono text-[10px] text-[var(--text-secondary)] group-hover:text-[var(--accent-teal)] uppercase">
-                        Open <ArrowRight className="w-3 h-3" />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                      {c.handle}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`font-mono text-[10px] uppercase tracking-[0.08em] shrink-0 ${
+                    isActive ? "text-[var(--paper)]" : "text-[var(--ink-2)]"
+                  }`}
+                >
+                  OPEN ↵
+                </span>
+              </button>
+            );
+          })}
 
-          {newPeopleResults.length > 0 && (
-            <div className="p-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 mb-1.5">
-                Directory People
-              </p>
-              <div className="space-y-0.5">
-                {newPeopleResults.map((person) => {
-                  const idx = runningIdx++;
-                  const isActive = idx === activeIndex;
-                  return (
-                    <button
-                      key={person.id}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={async () => {
-                        await onStartPrivateChat?.(person.id);
-                        onClose();
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition cursor-pointer group ${
-                        isActive ? "bg-[var(--accent-teal-soft)]" : "hover:bg-[var(--bg-hover)]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0">
-                          {person.initials}
-                          {(hasPresenceSnapshot
-                            ? onlineUserIds.has(person.id)
-                            : person.presence === "online") && (
-                            <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-panel)]" />
-                          )}
-                        </div>
-                        <div className="truncate">
-                          <p className="text-sm font-medium text-[var(--text-primary)] truncate">
-                            {highlightMatch(person.name)}
-                          </p>
-                          <p className="font-mono text-[10px] text-[var(--text-secondary)] uppercase">
-                            {highlightMatch(person.handle)}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="flex items-center gap-1 font-mono text-[10px] text-[var(--accent-teal)] uppercase">
-                        Start Chat <ArrowRight className="w-3 h-3" />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          {newPeopleResults.map((person) => {
+            const idx = runningIdx++;
+            const isActive = idx === activeIndex;
+            const isOnline = hasPresenceSnapshot
+              ? onlineUserIds.has(person.id)
+              : person.presence === "online";
+            return (
+              <button
+                key={person.id}
+                type="button"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={async () => {
+                  await onStartPrivateChat?.(person.id);
+                  onClose();
+                }}
+                className={`w-full px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
+                  isActive
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "hover:bg-[var(--paper)] text-[var(--ink)]"
+                }`}
+              >
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.08em] shrink-0 ${
+                      isActive ? "text-[var(--paper)] opacity-80" : "text-[var(--ink-2)]"
+                    }`}
+                  >
+                    [THREAD]
+                  </span>
+                  <span
+                    title={person.name}
+                    className="font-serif-ledger text-[17px] truncate"
+                  >
+                    {highlightMatch(person.name, isActive)}
+                  </span>
+                  <span
+                    className={`font-mono text-[10px] uppercase truncate ${
+                      isActive ? "text-[var(--paper)] opacity-75" : "text-[var(--ink-2)]"
+                    }`}
+                  >
+                    {highlightMatch(person.handle, isActive)}
+                    {isOnline ? " · LIT" : ""}
+                  </span>
+                </div>
+                <span
+                  className={`font-mono text-[10px] uppercase tracking-[0.08em] shrink-0 ${
+                    isActive ? "text-[var(--paper)]" : "text-[var(--signal)]"
+                  }`}
+                >
+                  OPEN ↵
+                </span>
+              </button>
+            );
+          })}
 
-          {visibleMessages.length > 0 && (
-            <div className="p-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 mb-1.5">
-                Messages
-              </p>
-              <div className="space-y-0.5">
-                {visibleMessages.map((m) => {
-                  const idx = runningIdx++;
-                  const isActive = idx === activeIndex;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => {
-                        onSelectConversation(m.convId);
-                        onClose();
-                      }}
-                      className={`w-full flex items-start justify-between gap-3 px-3 py-2 rounded-xl text-left transition cursor-pointer ${
-                        isActive ? "bg-[var(--accent-teal-soft)]" : "hover:bg-[var(--bg-hover)]"
+          {visibleMessages.map((m) => {
+            const idx = runningIdx++;
+            const isActive = idx === activeIndex;
+            const hasAttachment = Boolean(m.attachment?.name);
+            const tag = hasAttachment ? "[FILE]" : "[MESSAGE]";
+            const summaryText = hasAttachment
+              ? m.attachment.name
+              : m.content;
+
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => {
+                  onSelectConversation(m.convId);
+                  onClose();
+                }}
+                className={`w-full px-4 sm:px-5 py-2.5 flex items-baseline justify-between gap-3 text-left cursor-pointer transition-colors ${
+                  isActive
+                    ? "bg-[var(--ink)] text-[var(--paper)]"
+                    : "hover:bg-[var(--paper)] text-[var(--ink)]"
+                }`}
+              >
+                <div className="flex items-baseline gap-3 min-w-0">
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.08em] shrink-0 ${
+                      isActive ? "text-[var(--paper)] opacity-80" : "text-[var(--ink-2)]"
+                    }`}
+                  >
+                    {tag}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-serif-ledger text-[16px] truncate">
+                      {highlightMatch(summaryText, isActive)}
+                    </p>
+                    <p
+                      className={`font-mono text-[10px] uppercase truncate ${
+                        isActive ? "text-[var(--paper)] opacity-75" : "text-[var(--ink-2)]"
                       }`}
                     >
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-teal)] mt-1 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-[var(--text-primary)]">
-                            {m.senderName}{" "}
-                            <span className="text-[var(--text-secondary)] font-normal">
-                              in {m.convName}
-                            </span>
-                          </p>
-                          <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
-                            {highlightMatch(m.content)}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="font-mono text-[10px] text-[var(--text-secondary)] shrink-0">
-                        {m.timestamp}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                      {m.senderName} IN {m.convName}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`font-mono text-[10px] uppercase tabular-nums shrink-0 ${
+                    isActive ? "text-[var(--paper)] opacity-80" : "text-[var(--ink-2)]"
+                  }`}
+                >
+                  {m.timestamp}
+                </span>
+              </button>
+            );
+          })}
 
           {!hasAnyResults && (
-            <p className="p-10 text-center text-xs font-mono uppercase text-[var(--text-secondary)]">
-              {loading ? "Searching..." : "No matching records found"}
-            </p>
+            <div className="px-4 sm:px-5 py-8 text-left space-y-1">
+              <p className="font-serif-ledger italic text-[17px] text-[var(--ink)]">
+                {loading ? "Scanning ledger…" : "No matching records found."}
+              </p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
+                ADJUST FILTER OR SEARCH BY @USERNAME.
+              </p>
+            </div>
           )}
         </div>
 
-        {/* Keyboard Navigation Hints */}
-        <div className="hidden sm:flex items-center justify-between px-4 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 font-mono text-[10px] text-[var(--text-secondary)]">
+        {/* Bottom 1px-Bordered Keycap Hints */}
+        <div className="hidden sm:flex items-center justify-between px-5 py-2.5 border-t border-[var(--rule)] bg-[var(--paper)] font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
           <div className="flex items-center gap-4">
             <span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-panel)] border border-[var(--border-subtle)] mr-1">
+              <kbd className="px-1.5 py-0.5 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] mr-1.5">
                 ↑↓
               </kbd>
-              Navigate
+              NAVIGATE
             </span>
             <span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-panel)] border border-[var(--border-subtle)] mr-1">
+              <kbd className="px-1.5 py-0.5 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] mr-1.5">
                 ↵
               </kbd>
-              Open
+              OPEN
             </span>
             <span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-panel)] border border-[var(--border-subtle)] mr-1">
+              <kbd className="px-1.5 py-0.5 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] mr-1.5">
                 ESC
               </kbd>
-              Close
+              CLOSE
             </span>
           </div>
-          <span className="uppercase">Lumio Command</span>
+          <span>LUMIO LEDGER SEARCH</span>
         </div>
       </div>
     </div>
