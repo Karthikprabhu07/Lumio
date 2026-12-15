@@ -12,23 +12,7 @@ import {
 } from "lucide-react";
 import MessageBubble from "./MessageBubble";
 import MessageComposer from "./MessageComposer";
-
-function formatTimelineDatePill(messages) {
-  const reference = messages?.[0]?.createdAt ? new Date(messages[0].createdAt) : new Date();
-  if (Number.isNaN(reference.getTime())) return "TODAY";
-
-  const now = new Date();
-  const isToday =
-    reference.getFullYear() === now.getFullYear() &&
-    reference.getMonth() === now.getMonth() &&
-    reference.getDate() === now.getDate();
-
-  const day = String(reference.getDate()).padStart(2, "0");
-  const month = reference.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-  const year = reference.getFullYear();
-
-  return isToday ? `TODAY • ${month} ${day}` : `${month} ${day}, ${year}`;
-}
+import { formatDateDivider, getIstDateKey } from "../utils/formatTime";
 
 function MessageSkeletonStream() {
   return (
@@ -152,90 +136,85 @@ export default function ChatWindow({
 
   const isGroup = conversation.type === "group";
   const displayedMessages = searchResults !== null ? searchResults : messages;
-  const datePill = formatTimelineDatePill(displayedMessages);
   const memberCount = conversation.members?.length || 0;
 
   return (
-    <section className="relative flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col h-full min-w-0 overflow-hidden transition-colors duration-200">
-      {/* 56px Stage Header */}
-      <header className="border-b border-[var(--bevel-bottom)] bg-[var(--panel)] quartz-facet pt-[env(safe-area-inset-top)] md:pt-0 px-3 sm:px-5 shrink-0 z-10">
-        <div className="h-14 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <section className="relative flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col h-full min-h-0 w-full min-w-0 overflow-hidden transition-colors duration-200">
+      {/* Uncluttered Stage Header */}
+      <header className="pt-[max(0.5rem,env(safe-area-inset-top))] md:pt-2.5 pb-2.5 px-3 sm:px-5 border-b border-[var(--bevel-bottom)] bg-[var(--panel)] backdrop-blur-xl shrink-0 z-10">
+        <div className="flex items-center justify-between gap-2.5 min-h-[48px]">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={onBackMobile}
               aria-label="Back to chats"
-              className="md:hidden min-w-[44px] min-h-[44px] w-11 h-11 -ml-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer shrink-0"
+              className="md:hidden w-10 h-10 shrink-0 -ml-1.5 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer transition"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-5 h-5" />
             </button>
 
-            <div className="relative shrink-0">
+            <div className="shrink-0">
               {conversation.avatarUrl ? (
                 <img
                   src={conversation.avatarUrl}
                   alt={conversation.name}
-                  className={`w-9 h-9 rounded-full object-cover border ${
-                    !isGroup && conversation.online
-                      ? "border-[var(--status-online)]"
-                      : "border-[var(--bevel-top)]"
-                  }`}
+                  className="w-9 h-9 shrink-0 rounded-full object-cover border border-[var(--bevel-top)]"
                 />
               ) : (
-                <div
-                  className={`w-9 h-9 rounded-full bg-[var(--elevated)] border flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)] ${
-                    !isGroup && conversation.online
-                      ? "border-[var(--status-online)]"
-                      : "border-[var(--bevel-top)]"
-                  }`}
-                >
+                <div className="w-9 h-9 shrink-0 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)]">
                   {conversation.initials}
                 </div>
               )}
-              {!isGroup && conversation.online && (
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] border-2 border-[var(--panel-solid)]" />
-              )}
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 flex flex-col justify-center">
               <h2
                 title={conversation.name}
-                className="text-sm sm:text-[15px] font-semibold tracking-tight text-[var(--text-primary)] truncate"
+                className="text-[15px] font-semibold leading-tight truncate text-[var(--text-primary)]"
               >
                 {conversation.name}
               </h2>
-              <div className="flex items-center gap-1.5 flex-wrap font-mono text-[10px] tracking-wider text-[var(--text-secondary)] mt-0.5">
-                {!isGroup && conversation.online && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-online)]" />
-                )}
-                <span className="uppercase">
-                  {isGroup
-                    ? `${memberCount} ${memberCount === 1 ? "member" : "members"}`
-                    : conversation.online
-                      ? "Online"
-                      : "Offline"}
-                </span>
-                {!isGroup && conversation.otherUserPublicKey && (
-                  <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
-                    <span aria-hidden="true">•</span>
-                    <Lock className="w-2.5 h-2.5 text-[var(--status-online)] shrink-0" />
-                    <span>End-to-end encrypted</span>
+              <div className="text-[11px] leading-tight truncate flex items-center gap-1.5 mt-0.5 whitespace-nowrap overflow-hidden">
+                {isGroup ? (
+                  <span className="text-[var(--text-muted)] shrink-0">
+                    {memberCount} {memberCount === 1 ? "member" : "members"}
                   </span>
+                ) : (
+                  <span
+                    className={
+                      conversation.online
+                        ? "text-[#10B981] font-medium shrink-0"
+                        : "text-[var(--text-muted)] shrink-0"
+                    }
+                  >
+                    {conversation.online ? "Online" : "Offline"}
+                  </span>
+                )}
+                {!isGroup && conversation.otherUserPublicKey && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--text-muted)] shrink-0">
+                      •
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[var(--text-muted)] min-w-0 truncate">
+                      <Lock className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">End-to-end encrypted</span>
+                    </span>
+                  </>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {isGroup && (
               <button
                 type="button"
                 onClick={onInviteMember || onToggleInfo}
+                title="Invite members"
                 aria-label="Invite members"
-                className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer transition"
               >
-                <UserPlus className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--text-secondary)]" />
-                <span className="hidden sm:inline">Invite</span>
+                <UserPlus className="w-4 h-4" />
               </button>
             )}
             <button
@@ -249,30 +228,30 @@ export default function ChatWindow({
                   return !prev;
                 });
               }}
+              title="Search in chat"
               aria-label="Search in chat"
-              className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border-t border-l border-r border-b text-xs font-medium cursor-pointer transition ${
+              className={`w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer transition ${
                 searchBarOpen
-                  ? "bg-[var(--action-bg)] border-[var(--action-bg)] text-[var(--action-ink)]"
-                  : "bg-[var(--elevated)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "bg-[var(--action-bg)] text-[var(--action-ink)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
               }`}
             >
-              <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-              <span className="hidden sm:inline">Search</span>
+              <Search className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={onToggleInfo}
+              title="Toggle info panel"
               aria-label="Toggle info panel"
-              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer transition"
             >
-              <PanelRight className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-              <span className="hidden sm:inline">Info</span>
+              <PanelRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         {searchBarOpen && (
-          <div className="py-2 border-t border-[var(--bevel-bottom)] flex items-center gap-2">
+          <div className="mt-2 pt-2 border-t border-[var(--bevel-bottom)] flex items-center gap-2">
             <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
             <input
               autoFocus
@@ -280,7 +259,7 @@ export default function ChatWindow({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Search messages in ${conversation.name}...`}
-              className="flex-1 bg-transparent text-base sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
             />
             {searchResults !== null && (
               <span className="font-mono text-[10px] uppercase text-[var(--text-secondary)] shrink-0">
@@ -295,27 +274,27 @@ export default function ChatWindow({
                 setSearchResults(null);
               }}
               aria-label="Close message search"
-              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-1.5 flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="w-9 h-9 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
       </header>
 
       {/* Message Stream */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-5 pb-3 pt-4">
-        <div className="max-w-4xl mx-auto w-full">
-          <div className="flex items-center justify-center mb-4">
-            <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] px-3.5 py-1 rounded-full bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)]">
-              {searchResults !== null
-                ? `FILTERED • "${searchQuery.trim()}"`
-                : datePill}
-            </span>
-          </div>
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 flex flex-col">
+        <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col">
+          {searchResults !== null && (
+            <div className="my-3 self-center">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] px-3.5 py-1 rounded-full bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)]">
+                {`FILTERED • "${searchQuery.trim()}"`}
+              </span>
+            </div>
+          )}
 
           {hasMore && !isLoadingMessages && searchResults === null && (
-            <div className="flex justify-center mb-4">
+            <div className="flex justify-center mb-3">
               <button
                 type="button"
                 onClick={onLoadOlder}
@@ -329,38 +308,51 @@ export default function ChatWindow({
           {isLoadingMessages ? (
             <MessageSkeletonStream />
           ) : displayedMessages.length === 0 ? (
-            <div className="min-h-[240px] flex flex-col items-center justify-center text-center py-10">
-              <div className="w-11 h-11 rounded-xl bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-center mb-3">
+            <div className="my-auto flex flex-col items-center justify-center text-center px-6 py-10">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] quartz-facet flex items-center justify-center mb-3.5">
                 <MessageSquare className="w-5 h-5 text-[var(--text-secondary)]" />
               </div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">
                 {searchResults !== null ? "No matching messages" : "No messages yet"}
               </p>
               {searchResults === null && (
-                <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-xs">
-                  Send a message to {conversation.name} or share a file below.
+                <p className="text-xs text-[var(--text-secondary)] mt-1.5 max-w-xs leading-relaxed">
+                  Send an encrypted message to {conversation.name}
                 </p>
               )}
             </div>
           ) : (
-            <div className="pb-2">
+            <div className="flex flex-col space-y-2.5 pb-2">
               {displayedMessages.map((msg, idx) => {
                 const prevMsg = displayedMessages[idx - 1];
-                const isFirstInCluster = !prevMsg || prevMsg.senderId !== msg.senderId;
+                const currDayKey = msg.createdAt ? getIstDateKey(msg.createdAt) : "unknown";
+                const prevDayKey = prevMsg?.createdAt ? getIstDateKey(prevMsg.createdAt) : "unknown";
+                const showDateDivider =
+                  searchResults === null && (idx === 0 || currDayKey !== prevDayKey);
+                const isFirstInCluster =
+                  !prevMsg || prevMsg.senderId !== msg.senderId || currDayKey !== prevDayKey;
 
                 return (
-                  <MessageBubble
-                    key={msg.id}
-                    message={msg}
-                    isOwn={msg.senderId === currentUserId}
-                    isGroup={isGroup}
-                    isFirstInCluster={isFirstInCluster}
-                    onReply={onReply}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onRetry={onRetryMessage}
-                    onPreviewImage={setLightboxImage}
-                  />
+                  <div key={msg.id} className="flex flex-col">
+                    {showDateDivider && (
+                      <div className="my-3 self-center">
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] px-3.5 py-1 rounded-full bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)]">
+                          {formatDateDivider(msg.createdAt)}
+                        </span>
+                      </div>
+                    )}
+                    <MessageBubble
+                      message={msg}
+                      isOwn={msg.senderId === currentUserId}
+                      isGroup={isGroup}
+                      isFirstInCluster={isFirstInCluster}
+                      onReply={onReply}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                      onRetry={onRetryMessage}
+                      onPreviewImage={setLightboxImage}
+                    />
+                  </div>
                 );
               })}
             </div>

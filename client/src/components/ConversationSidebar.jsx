@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Search, MessageSquarePlus, Copy, Check } from "lucide-react";
 import { useSocket } from "../context/SocketContext";
 import NotificationBell from "./NotificationBell";
+import { formatSidebarTime } from "../utils/formatTime";
 
 function SidebarSkeletonRows() {
   return (
@@ -260,7 +261,9 @@ export default function ConversationSidebar({
                       {conv.name}
                     </span>
                     <span className="font-mono text-[10px] text-[var(--text-muted)] tabular-nums shrink-0">
-                      {conv.timestamp}
+                      {conv.lastMessageAt
+                        ? formatSidebarTime(conv.lastMessageAt, conv.timestamp)
+                        : conv.timestamp}
                     </span>
                   </div>
 

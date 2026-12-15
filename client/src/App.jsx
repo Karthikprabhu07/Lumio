@@ -17,6 +17,7 @@ import { useAuth } from "./context/AuthContext";
 import { useSocket } from "./context/SocketContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { playIncomingChime } from "./utils/soundEngine";
+import { formatMessageTime } from "./utils/formatTime";
 import {
   initializeNotifications,
   isSystemNotificationsEnabled,
@@ -409,7 +410,11 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
             {
               ...conv,
               lastMessage: preview,
-              timestamp: reconciledMessage.timestamp,
+              lastMessageAt:
+                reconciledMessage.createdAt || conv.lastMessageAt || new Date().toISOString(),
+              timestamp: reconciledMessage.createdAt
+                ? formatMessageTime(reconciledMessage.createdAt, reconciledMessage.timestamp)
+                : reconciledMessage.timestamp,
               unread: 0,
             },
             false
@@ -681,7 +686,10 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
           {
             ...knownConv,
             lastMessage: preview,
-            timestamp: resolvedMessage.timestamp,
+            lastMessageAt: resolvedMessage.createdAt || new Date().toISOString(),
+            timestamp: resolvedMessage.createdAt
+              ? formatMessageTime(resolvedMessage.createdAt, resolvedMessage.timestamp)
+              : resolvedMessage.timestamp,
             unread:
               isCurrentlyOpen || isOwnMessage ? 0 : (knownConv.unread || 0) + 1,
           },
@@ -1290,7 +1298,10 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
             {
               ...conv,
               lastMessage: preview,
-              timestamp: sentMessage.timestamp,
+              lastMessageAt: sentMessage.createdAt || new Date().toISOString(),
+              timestamp: sentMessage.createdAt
+                ? formatMessageTime(sentMessage.createdAt, sentMessage.timestamp)
+                : sentMessage.timestamp,
               unread: 0,
             },
             true
@@ -1302,10 +1313,8 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     }
 
     const clientTempId = `temp-${Date.now()}-${Math.random()}`;
-    const timestamp = new Date().toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const nowIso = new Date().toISOString();
+    const timestamp = formatMessageTime(nowIso);
 
     const conv = conversationsRef.current.find((c) => c.id === targetConversationId);
     const willEncrypt = Boolean(conv?.type === "private" && conv?.otherUserPublicKey);
@@ -1319,6 +1328,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       senderAvatar: user.avatar || "",
       content: text,
       isEncrypted: willEncrypt,
+      createdAt: nowIso,
       timestamp,
       status: "sending",
       edited: false,
@@ -1344,6 +1354,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         {
           ...conv,
           lastMessage: preview,
+          lastMessageAt: nowIso,
           timestamp,
           unread: 0,
         },

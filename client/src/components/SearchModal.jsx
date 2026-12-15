@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, ArrowRight, X, MessageSquare, Users } from "lucide-react";
 import { UNDECRYPTABLE_FALLBACK } from "../utils/cryptoEngine";
+import { formatMessageTime } from "../utils/formatTime";
 
 export default function SearchModal({
   isOpen,
@@ -274,7 +275,9 @@ export default function SearchModal({
                         </div>
                       </div>
                       <span className="font-mono text-[10px] text-[var(--text-secondary)] shrink-0">
-                        {m.timestamp}
+                        {m.createdAt
+                          ? formatMessageTime(m.createdAt, m.timestamp)
+                          : m.timestamp}
                       </span>
                     </button>
                   );

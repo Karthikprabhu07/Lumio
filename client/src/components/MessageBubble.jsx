@@ -14,6 +14,7 @@ import {
   Lock,
 } from "lucide-react";
 import { UNDECRYPTABLE_FALLBACK } from "../utils/cryptoEngine";
+import { formatMessageTime } from "../utils/formatTime";
 
 function getFileExtension(filename = "") {
   const parts = String(filename).split(".");
@@ -121,10 +122,10 @@ export default function MessageBubble({
       onClick={() => setTouchMenuOpen((prev) => !prev)}
       className={`animate-msg-in group flex w-full ${
         isOwn ? "justify-end" : "justify-start"
-      } ${isFirstInCluster ? "mt-3.5 first:mt-0" : "mt-1.5"}`}
+      }`}
     >
       <div
-        className={`flex items-end gap-2 max-w-[85%] sm:max-w-[75%] ${
+        className={`flex items-end gap-2 max-w-[82%] sm:max-w-[68%] min-w-0 ${
           isOwn ? "flex-row-reverse" : "flex-row"
         }`}
       >
@@ -149,7 +150,7 @@ export default function MessageBubble({
         <div className={`flex items-center gap-1.5 min-w-0 ${isOwn ? "flex-row-reverse" : "flex-row"}`}>
           {/* Smoked Quartz Message Card (solid translucent fill for 60fps scrolling) */}
           <div
-            className={`relative rounded-xl px-3.5 py-2.5 transition-colors border-t border-l border-r border-b ${
+            className={`relative rounded-2xl px-3.5 py-2.5 min-w-0 max-w-full transition-colors border-t border-l border-r border-b ${
               isOwn
                 ? `bg-[var(--msg-out-bg)] quartz-facet border-t-[var(--msg-out-bevel)] border-l-[var(--msg-out-bevel)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] ${
                     isFailed
@@ -162,18 +163,18 @@ export default function MessageBubble({
             }`}
           >
             {isGroup && !isOwn && isFirstInCluster && (
-              <p className="text-xs font-semibold text-[var(--text-primary)] mb-1 truncate">
+              <p className="text-[11px] font-medium text-[var(--text-muted)] mb-1 truncate">
                 {message.senderName}
               </p>
             )}
 
             {/* Quoted Reply */}
             {message.replyTo && (
-              <div className="mb-2 pl-3 pr-2.5 py-1.5 rounded-lg bg-[var(--quote-bg)] border-l-2 border-[var(--text-secondary)]/60 text-xs">
-                <p className="font-mono text-[10px] text-[var(--text-primary)] font-medium">
+              <div className="mb-2 pl-3 pr-2.5 py-1.5 rounded-lg bg-[var(--quote-bg)] border-l-2 border-[var(--text-secondary)]/60 text-xs min-w-0">
+                <p className="font-mono text-[10px] text-[var(--text-primary)] font-medium truncate">
                   ↳ {message.replyTo.senderName}
                 </p>
-                <p className="text-[var(--text-secondary)] truncate mt-0.5">
+                <p className="text-[var(--text-secondary)] break-words [overflow-wrap:anywhere] line-clamp-2 mt-0.5">
                   {message.replyTo.content}
                 </p>
               </div>
@@ -240,7 +241,7 @@ export default function MessageBubble({
                   <div className="min-w-0">
                     <p
                       title={message.attachment.name}
-                      className="text-xs font-medium text-[var(--text-primary)] break-all sm:break-words"
+                      className="text-xs font-medium text-[var(--text-primary)] break-words [overflow-wrap:anywhere]"
                     >
                       {message.attachment.name}
                     </p>
@@ -275,7 +276,7 @@ export default function MessageBubble({
             {/* Message Text Body */}
             {message.content && (
               <p
-                className={`text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                className={`text-[15px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${
                   message.content === UNDECRYPTABLE_FALLBACK
                     ? "italic text-[var(--text-muted)] flex items-center gap-1.5"
                     : "text-[var(--text-primary)]"
@@ -319,7 +320,9 @@ export default function MessageBubble({
                 </span>
               )}
               <span className="font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
-                {message.timestamp}
+                {message.createdAt
+                  ? formatMessageTime(message.createdAt, message.timestamp)
+                  : message.timestamp}
               </span>
               {renderTicks()}
             </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck, Users, X, ArrowRight } from "lucide-react";
+import { formatSidebarTime } from "../utils/formatTime";
 
 export default function NotificationBell({
   items = [],
@@ -175,7 +176,9 @@ export default function NotificationBell({
                           {item.name}
                         </span>
                         <span className="font-mono text-[10px] text-[var(--text-muted)] tabular-nums shrink-0">
-                          {item.timestamp}
+                          {item.lastMessageAt
+                            ? formatSidebarTime(item.lastMessageAt, item.timestamp)
+                            : item.timestamp}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 mt-0.5">
