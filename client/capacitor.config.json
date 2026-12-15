@@ -1,0 +1,16 @@
+{
+  "appId": "com.lumio.app",
+  "appName": "Lumio",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#060709"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#060709"
+  }
+}

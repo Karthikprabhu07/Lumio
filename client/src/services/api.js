@@ -1,5 +1,4 @@
-const rawApiUrl = import.meta.env.VITE_API_URL;
-const API_BASE_URL = rawApiUrl ? rawApiUrl.replace(/\/+$/, "") : "";
+import { resolveApiBaseUrl } from "../utils/platform";
 
 export const AUTH_TOKEN_STORAGE_KEY = "lumio_auth_token";
 
@@ -32,7 +31,8 @@ export const clearAuthToken = () => {
 };
 
 export const apiRequest = async (endpoint, options = {}) => {
-  if (!API_BASE_URL) {
+  const apiBaseUrl = resolveApiBaseUrl();
+  if (!apiBaseUrl) {
     throw new Error("VITE_API_URL is not configured in client environment");
   }
 
@@ -40,7 +40,7 @@ export const apiRequest = async (endpoint, options = {}) => {
   const isFormData = restOptions.body instanceof FormData;
   const token = getAuthToken();
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await fetch(`${apiBaseUrl}${endpoint}`, {
     credentials: "include",
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),

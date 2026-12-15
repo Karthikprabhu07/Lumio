@@ -228,7 +228,8 @@ export default function TopCommandBar({
       </aside>
 
       {/* Mobile Slim Top Header */}
-      <header className="md:hidden h-13 w-full quartz-panel border-x-0 border-t-0 rounded-none px-3.5 flex items-center justify-between gap-2 shrink-0 z-30">
+      <header className="md:hidden w-full quartz-panel border-x-0 border-t-0 rounded-none pt-[env(safe-area-inset-top)] px-3.5 shrink-0 z-30">
+        <div className="h-13 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => onTabChange("inbox")}
@@ -338,6 +339,7 @@ export default function TopCommandBar({
               </div>
             )}
           </div>
+        </div>
         </div>
       </header>
     </>

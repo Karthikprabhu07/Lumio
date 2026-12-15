@@ -1,20 +1,15 @@
 import { io } from "socket.io-client";
 import { getAuthToken } from "../services/api";
+import { resolveSocketUrl } from "../utils/platform";
 
-const resolveSocketUrl = () => {
-  const rawSocketUrl = import.meta.env.VITE_SOCKET_URL;
-  if (rawSocketUrl) {
-    return rawSocketUrl.replace(/\/+$/, "");
+const getResolvedSocketUrl = () => {
+  const url = resolveSocketUrl();
+  if (!url) {
+    throw new Error(
+      "VITE_SOCKET_URL (or VITE_API_URL) must be configured in client environment"
+    );
   }
-
-  const rawApiUrl = import.meta.env.VITE_API_URL;
-  if (rawApiUrl) {
-    return rawApiUrl.replace(/\/+$/, "").replace(/\/api$/, "");
-  }
-
-  throw new Error(
-    "VITE_SOCKET_URL (or VITE_API_URL) must be configured in client environment"
-  );
+  return url;
 };
 
 let socketInstance = null;
@@ -22,7 +17,7 @@ let socketInstance = null;
 export const getSocketClient = () => {
   const token = getAuthToken();
   if (!socketInstance) {
-    socketInstance = io(resolveSocketUrl(), {
+    socketInstance = io(getResolvedSocketUrl(), {
       withCredentials: true,
       auth: { token },
       autoConnect: false,

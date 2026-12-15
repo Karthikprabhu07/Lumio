@@ -107,7 +107,9 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [typingMap, setTypingMap] = useState({});
   const [mobileShowChat, setMobileShowChat] = useState(false);
-  const [infoOpen, setInfoOpen] = useState(true);
+  const [infoOpen, setInfoOpen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1280 : false
+  );
   const [inviteOpenSignal, setInviteOpenSignal] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);
@@ -120,6 +122,18 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
 
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
+
+  const mobileShowChatRef = useRef(mobileShowChat);
+  mobileShowChatRef.current = mobileShowChat;
+
+  const infoOpenRef = useRef(infoOpen);
+  infoOpenRef.current = infoOpen;
+
+  const searchOpenRef = useRef(searchOpen);
+  searchOpenRef.current = searchOpen;
+
+  const newChatOpenRef = useRef(newChatOpen);
+  newChatOpenRef.current = newChatOpen;
 
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
@@ -832,6 +846,65 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    const capApp = typeof window !== "undefined" ? window.Capacitor?.Plugins?.App : null;
+
+    const handleHardwareBack = ({ canGoBack = false } = {}) => {
+      if (searchOpenRef.current) {
+        setSearchOpen(false);
+        return true;
+      }
+      if (newChatOpenRef.current) {
+        setNewChatOpen(false);
+        return true;
+      }
+      if (infoOpenRef.current && typeof window !== "undefined" && window.innerWidth < 1280) {
+        setInfoOpen(false);
+        return true;
+      }
+      if (mobileShowChatRef.current) {
+        setMobileShowChat(false);
+        return true;
+      }
+      if (activeTabRef.current === "settings") {
+        setActiveTab("inbox");
+        setMobileShowChat(false);
+        setSidebarFilter("all");
+        navigate("/dashboard");
+        return true;
+      }
+      if (canGoBack && typeof window !== "undefined") {
+        window.history.back();
+        return true;
+      }
+      capApp?.exitApp?.();
+      return false;
+    };
+
+    let listenerHandle = null;
+    if (capApp?.addListener) {
+      Promise.resolve(capApp.addListener("backButton", handleHardwareBack))
+        .then((handle) => {
+          listenerHandle = handle;
+        })
+        .catch(() => {});
+    }
+
+    const onWebViewBack = (e) => {
+      if (handleHardwareBack({ canGoBack: false })) {
+        e?.preventDefault?.();
+      }
+    };
+    document.addEventListener("backbutton", onWebViewBack);
+
+    return () => {
+      document.removeEventListener("backbutton", onWebViewBack);
+      if (listenerHandle?.remove) {
+        Promise.resolve(listenerHandle.remove()).catch(() => {});
+      }
+    };
+  }, [navigate]);
 
   const conversationsWithLiveState = useMemo(
     () =>

@@ -151,7 +151,7 @@ export default function InfoPanel({
         className="xl:hidden fixed inset-0 bg-[var(--overlay)] backdrop-blur-sm z-30"
       />
 
-      <aside className="fixed xl:static right-0 top-0 bottom-0 z-40 w-[280px] p-3 xl:p-0 bg-[var(--canvas)]/95 xl:bg-transparent backdrop-blur-xl xl:backdrop-blur-none border-l xl:border-l-0 border-[var(--bevel-bottom)] flex flex-col gap-3 h-full overflow-y-auto shrink-0">
+      <aside className="fixed xl:static right-0 top-0 bottom-0 z-40 w-[280px] p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] xl:p-0 bg-[var(--canvas)]/95 xl:bg-transparent backdrop-blur-xl xl:backdrop-blur-none border-l xl:border-l-0 border-[var(--bevel-bottom)] flex flex-col gap-3 h-full overflow-y-auto shrink-0">
         {/* Card 1: Profile / Group Members */}
         <div className="quartz-panel rounded-xl p-4 shrink-0">
           <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-[var(--bevel-bottom)]">
