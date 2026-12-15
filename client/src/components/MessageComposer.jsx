@@ -154,6 +154,17 @@ export default function MessageComposer({
     onStopTypingRef.current?.();
 
     setError("");
+
+    // Instant 0ms optimistic send for plain text messages
+    if (!editingMessage && !fileToSend) {
+      setText("");
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+      }
+      onSendMessage({ text: trimmed, file: null });
+      return;
+    }
+
     setSending(true);
     try {
       await onSendMessage({ text: trimmed, file: fileToSend });

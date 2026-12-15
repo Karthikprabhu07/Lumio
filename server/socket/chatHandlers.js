@@ -1,4 +1,4 @@
-import { assertConversationMember } from "../services/conversationService.js";
+import { assertConversationMemberLean } from "../services/conversationService.js";
 import {
   createPersistedMessage,
   deleteMessage,
@@ -7,11 +7,12 @@ import {
   updateMessage,
 } from "../services/messageService.js";
 import {
+  broadcastChatReceive,
   broadcastMessageDeleted,
   broadcastMessageUpdated,
   broadcastMessagesDelivered,
   broadcastMessagesRead,
-  broadcastNewMessage,
+  broadcastNotifications,
 } from "./broadcaster.js";
 
 export const registerChatHandlers = (io, socket) => {
@@ -25,7 +26,7 @@ export const registerChatHandlers = (io, socket) => {
     if (socket.joinedConversations.has(conversationId)) {
       return;
     }
-    await assertConversationMember(conversationId, userId);
+    await assertConversationMemberLean(conversationId, userId);
     socket.join(`conv:${conversationId}`);
     socket.joinedConversations.add(conversationId);
   };
@@ -35,7 +36,7 @@ export const registerChatHandlers = (io, socket) => {
       if (typeof conversationId !== "string" || !conversationId.trim()) {
         throw new Error("conversationId is required");
       }
-      await assertConversationMember(conversationId, userId);
+      await assertConversationMemberLean(conversationId, userId);
       socket.join(`conv:${conversationId}`);
       socket.joinedConversations.add(conversationId);
       ack?.({ ok: true, conversationId });
@@ -58,7 +59,12 @@ export const registerChatHandlers = (io, socket) => {
 
   socket.on("chat:send", async (payload = {}, ack) => {
     try {
-      const { conversationId, content, replyToId = null } = payload;
+      const {
+        conversationId,
+        content,
+        replyToId = null,
+        clientTempId = null,
+      } = payload;
 
       if (typeof conversationId !== "string" || !conversationId.trim()) {
         throw new Error("conversationId is required");
@@ -70,24 +76,35 @@ export const registerChatHandlers = (io, socket) => {
         throw new Error("Message cannot exceed 4000 characters");
       }
 
-      const persisted = await createPersistedMessage(conversationId, userId, {
+      const safeClientTempId =
+        typeof clientTempId === "string" &&
+        clientTempId.trim().length > 0 &&
+        clientTempId.trim().length <= 120
+          ? clientTempId.trim()
+          : null;
+
+      const persisted = await createPersistedMessage(conversationId, socket.user, {
         content: content.trim(),
         replyToId,
+        clientTempId: safeClientTempId,
       });
 
-      broadcastNewMessage(io, {
+      broadcastChatReceive(io, {
         conversationId,
         message: persisted.message,
-        notifications: persisted.notifications,
         participantIds: persisted.participantIds,
       });
+
+      ack?.({ ok: true, message: persisted.message });
 
       socket.to(`conv:${conversationId}`).emit("chat:stopTyping", {
         conversationId,
         userId,
       });
 
-      ack?.({ ok: true, message: persisted.message });
+      persisted.runBackgroundPersistence((savedNotifications) => {
+        broadcastNotifications(io, savedNotifications);
+      });
     } catch (error) {
       ack?.({ ok: false, message: error.message || "Failed to send message" });
     }

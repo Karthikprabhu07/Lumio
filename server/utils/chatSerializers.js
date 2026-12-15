@@ -1,12 +1,23 @@
 import { getInitials } from "./userHelpers.js";
 import { formatShortTime } from "./chatHelpers.js";
 
-export const formatMessage = (msgDoc, currentUserId, participantCount = 2) => {
+export const formatMessage = (
+  msgDoc,
+  currentUserId,
+  participantCount = 2,
+  { senderOverride = null, replyToOverride = null, clientTempId = null } = {}
+) => {
   if (!msgDoc) return null;
   const msg = typeof msgDoc.toObject === "function" ? msgDoc.toObject() : msgDoc;
 
-  const senderObj = msg.sender && typeof msg.sender === "object" ? msg.sender : null;
-  const senderId = senderObj?._id ? senderObj._id.toString() : String(msg.sender);
+  const senderObj =
+    senderOverride ||
+    (msg.sender && typeof msg.sender === "object" ? msg.sender : null);
+  const senderId = senderObj?._id
+    ? senderObj._id.toString()
+    : senderObj?.id
+      ? String(senderObj.id)
+      : String(msg.sender);
   const senderName = senderObj?.name || "Unknown User";
 
   const readByIds = (msg.readBy || []).map((id) => id.toString());
@@ -22,16 +33,22 @@ export const formatMessage = (msgDoc, currentUserId, participantCount = 2) => {
     status = "delivered";
   }
 
+  const replySource =
+    replyToOverride ||
+    (msg.replyTo && typeof msg.replyTo === "object" ? msg.replyTo : null);
+
   let replyTo = null;
-  if (msg.replyTo && typeof msg.replyTo === "object") {
+  if (replySource) {
     const replySender =
-      msg.replyTo.sender && typeof msg.replyTo.sender === "object"
-        ? msg.replyTo.sender.name
+      replySource.sender && typeof replySource.sender === "object"
+        ? replySource.sender.name
         : "User";
     replyTo = {
-      id: msg.replyTo._id?.toString(),
+      id: replySource._id?.toString(),
       senderName: replySender,
-      content: msg.replyTo.deleted ? "Message deleted" : msg.replyTo.content || "Attachment",
+      content: replySource.deleted
+        ? "Message deleted"
+        : replySource.content || replySource.attachment?.name || "Attachment",
     };
   }
 
@@ -39,6 +56,7 @@ export const formatMessage = (msgDoc, currentUserId, participantCount = 2) => {
 
   return {
     id: msg._id.toString(),
+    ...(clientTempId && { clientTempId }),
     conversationId: msg.conversation?.toString(),
     senderId,
     senderName,

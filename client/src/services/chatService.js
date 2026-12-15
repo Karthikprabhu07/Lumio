@@ -70,10 +70,19 @@ export const getMessagesRequest = (conversationId, { limit = 50, before, q } = {
   return apiRequest(`/messages/${conversationId}?${params.toString()}`);
 };
 
-export const sendMessageRequest = (conversationId, { content, replyToId = null }) =>
+export const sendMessageRequest = (
+  conversationId,
+  { content, replyToId = null, clientTempId = null },
+  options = {}
+) =>
   apiRequest(`/messages/${conversationId}`, {
     method: "POST",
-    body: JSON.stringify({ content, replyToId }),
+    body: JSON.stringify({
+      content,
+      replyToId,
+      ...(clientTempId && { clientTempId }),
+    }),
+    ...options,
   });
 
 export const uploadAttachmentRequest = (

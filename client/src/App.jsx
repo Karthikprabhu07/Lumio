@@ -34,6 +34,41 @@ import {
   uploadAttachmentRequest,
 } from "./services/chatService";
 
+const OPTIMISTIC_SEND_TIMEOUT_MS = 10000;
+
+function sanitizeReplyPreview(replyingTo) {
+  if (!replyingTo) return null;
+  return {
+    id: replyingTo.id,
+    senderId: replyingTo.senderId,
+    senderName: replyingTo.senderName,
+    content:
+      replyingTo.content ||
+      (replyingTo.attachment?.name ? `Attachment: ${replyingTo.attachment.name}` : ""),
+  };
+}
+
+function reconcileIncomingMessage(list = [], incoming) {
+  if (!incoming) return list;
+  if (list.some((m) => m.id === incoming.id)) {
+    return list;
+  }
+
+  if (incoming.clientTempId) {
+    const tempIdx = list.findIndex(
+      (m) =>
+        m.clientTempId === incoming.clientTempId || m.id === incoming.clientTempId
+    );
+    if (tempIdx !== -1) {
+      const next = list.slice();
+      next[tempIdx] = incoming;
+      return next;
+    }
+  }
+
+  return [...list, incoming];
+}
+
 function DashboardWorkspace({ initialTab = "inbox" }) {
   const { user, logout } = useAuth();
   const {
@@ -82,6 +117,13 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   conversationsRef.current = conversations;
 
   const typingTimersRef = useRef(new Map());
+  const pendingSendTimersRef = useRef(new Map());
+
+  const isConnectedRef = useRef(isConnected);
+  isConnectedRef.current = isConnected;
+
+  const userRef = useRef(user);
+  userRef.current = user;
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -100,6 +142,151 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       return [updatedConv, ...prev.filter((c) => c.id !== updatedConv.id)];
     });
   }, []);
+
+  const clearPendingSend = useCallback((clientTempId, { abort = false } = {}) => {
+    if (!clientTempId) return;
+    const entry = pendingSendTimersRef.current.get(clientTempId);
+    if (!entry) return;
+    clearTimeout(entry.timerId);
+    if (abort && entry.abortController) {
+      entry.abortController.abort();
+    }
+    pendingSendTimersRef.current.delete(clientTempId);
+  }, []);
+
+  const markOptimisticFailed = useCallback(
+    (conversationId, clientTempId) => {
+      if (!conversationId || !clientTempId) return;
+      clearPendingSend(clientTempId, { abort: true });
+
+      setMessagesMap((prev) => {
+        const list = prev[conversationId];
+        if (!list) return prev;
+        let changed = false;
+        const nextList = list.map((m) => {
+          if (
+            (m.clientTempId === clientTempId || m.id === clientTempId) &&
+            m.status === "sending"
+          ) {
+            changed = true;
+            return { ...m, status: "failed" };
+          }
+          return m;
+        });
+        return changed ? { ...prev, [conversationId]: nextList } : prev;
+      });
+    },
+    [clearPendingSend]
+  );
+
+  const dispatchOptimisticTextSend = useCallback(
+    async ({ conversationId, content, replyToId, clientTempId }) => {
+      clearPendingSend(clientTempId, { abort: true });
+
+      const abortController =
+        typeof AbortController !== "undefined" ? new AbortController() : null;
+      let timedOut = false;
+
+      const timerId = setTimeout(() => {
+        timedOut = true;
+        markOptimisticFailed(conversationId, clientTempId);
+      }, OPTIMISTIC_SEND_TIMEOUT_MS);
+
+      pendingSendTimersRef.current.set(clientTempId, {
+        timerId,
+        abortController,
+      });
+
+      let sentMessage = null;
+      try {
+        if (isConnectedRef.current) {
+          try {
+            sentMessage = await sendMessageSocket({
+              conversationId,
+              content,
+              replyToId,
+              clientTempId,
+            });
+          } catch (socketErr) {
+            if (!pendingSendTimersRef.current.has(clientTempId)) {
+              return;
+            }
+            if (
+              !timedOut &&
+              (!isConnectedRef.current || socketErr?.message === "Socket not connected")
+            ) {
+              const data = await sendMessageRequest(
+                conversationId,
+                { content, replyToId, clientTempId },
+                abortController ? { signal: abortController.signal } : {}
+              );
+              sentMessage = data.message;
+            } else {
+              throw socketErr;
+            }
+          }
+        } else {
+          const data = await sendMessageRequest(
+            conversationId,
+            { content, replyToId, clientTempId },
+            abortController ? { signal: abortController.signal } : {}
+          );
+          sentMessage = data.message;
+        }
+      } catch {
+        if (!timedOut && pendingSendTimersRef.current.has(clientTempId)) {
+          markOptimisticFailed(conversationId, clientTempId);
+        }
+        return;
+      }
+
+      if (timedOut) return;
+      clearPendingSend(clientTempId);
+
+      if (sentMessage) {
+        const reconciledMessage =
+          sentMessage.clientTempId || !clientTempId
+            ? sentMessage
+            : { ...sentMessage, clientTempId };
+
+        setMessagesMap((prev) => {
+          const existing = prev[conversationId];
+          if (!existing && conversationId !== selectedIdRef.current) {
+            return prev;
+          }
+          const list = existing || [];
+          const nextList = reconcileIncomingMessage(list, reconciledMessage);
+          if (nextList === list) return prev;
+          return {
+            ...prev,
+            [conversationId]: nextList,
+          };
+        });
+
+        const conv = conversationsRef.current.find((c) => c.id === conversationId);
+        if (conv) {
+          const summary =
+            reconciledMessage.content ||
+            (reconciledMessage.attachment?.name
+              ? `Shared ${reconciledMessage.attachment.name}`
+              : "");
+          const senderFirst = (userRef.current?.name || "You").split(" ")[0];
+          const preview =
+            conv.type === "group" ? `${senderFirst}: ${summary}` : summary;
+          upsertConversation(
+            {
+              ...conv,
+              lastMessage: preview,
+              timestamp: reconciledMessage.timestamp,
+              unread: 0,
+            },
+            false
+          );
+        }
+      }
+    },
+    [clearPendingSend, markOptimisticFailed, sendMessageSocket, upsertConversation]
+  );
 
   const clearUserTyping = useCallback((conversationId, typerId) => {
     const key = `${conversationId}:${typerId}`;
@@ -217,6 +404,9 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       if (!conversationId || !message) return;
 
       clearUserTyping(conversationId, message.senderId);
+      if (message.clientTempId) {
+        clearPendingSend(message.clientTempId);
+      }
 
       setMessagesMap((prev) => {
         const existing = prev[conversationId];
@@ -224,12 +414,13 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
           return prev;
         }
         const list = existing || [];
-        if (list.some((m) => m.id === message.id)) {
+        const nextList = reconcileIncomingMessage(list, message);
+        if (nextList === list) {
           return prev;
         }
         return {
           ...prev,
-          [conversationId]: [...list, message],
+          [conversationId]: nextList,
         };
       });
 
@@ -470,17 +661,24 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     user?.id,
     upsertConversation,
     clearUserTyping,
+    clearPendingSend,
     emitDelivered,
     emitRead,
   ]);
 
   useEffect(() => {
     const timersMap = typingTimersRef.current;
+    const sendTimers = pendingSendTimersRef.current;
     return () => {
       for (const timer of timersMap.values()) {
         clearTimeout(timer);
       }
       timersMap.clear();
+      for (const entry of sendTimers.values()) {
+        clearTimeout(entry.timerId);
+        if (entry.abortController) entry.abortController.abort();
+      }
+      sendTimers.clear();
     };
   }, []);
 
@@ -670,70 +868,160 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       return;
     }
 
+    const targetConversationId = selectedId;
     const replyToId = replyingTo?.id || null;
-    let sentMessage = null;
 
     if (file) {
-      const data = await uploadAttachmentRequest(selectedId, {
+      const data = await uploadAttachmentRequest(targetConversationId, {
         file,
         content: text,
         replyToId,
       });
-      sentMessage = data.message;
-      getConversationDetailsRequest(selectedId)
+      const sentMessage = data.message;
+      getConversationDetailsRequest(targetConversationId)
         .then((d) => d.conversation && upsertConversation(d.conversation))
         .catch(() => {});
-    } else if (isConnected) {
-      try {
-        sentMessage = await sendMessageSocket({
-          conversationId: selectedId,
-          content: text,
-          replyToId,
+
+      if (sentMessage) {
+        setMessagesMap((prev) => {
+          const list = prev[targetConversationId] || [];
+          const nextList = reconcileIncomingMessage(list, sentMessage);
+          if (nextList === list) return prev;
+          return {
+            ...prev,
+            [targetConversationId]: nextList,
+          };
         });
-      } catch {
-        const data = await sendMessageRequest(selectedId, { content: text, replyToId });
-        sentMessage = data.message;
+
+        const conv = conversationsRef.current.find((c) => c.id === targetConversationId);
+        if (conv) {
+          const summary =
+            sentMessage.content ||
+            (sentMessage.attachment?.name ? `Shared ${sentMessage.attachment.name}` : "");
+          const preview =
+            conv.type === "group"
+              ? `${user.name.split(" ")[0]}: ${summary}`
+              : summary;
+          upsertConversation(
+            {
+              ...conv,
+              lastMessage: preview,
+              timestamp: sentMessage.timestamp,
+              unread: 0,
+            },
+            true
+          );
+        }
       }
-    } else {
-      const data = await sendMessageRequest(selectedId, { content: text, replyToId });
-      sentMessage = data.message;
+      setReplyingTo(null);
+      return;
     }
 
-    if (sentMessage) {
+    const clientTempId = `temp-${Date.now()}-${Math.random()}`;
+    const timestamp = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const optimisticMessage = {
+      id: clientTempId,
+      clientTempId,
+      conversationId: targetConversationId,
+      senderId: user.id,
+      senderName: user.name,
+      senderAvatar: user.avatar || "",
+      content: text,
+      timestamp,
+      status: "sending",
+      edited: false,
+      replyTo: sanitizeReplyPreview(replyingTo),
+      attachment: null,
+      _retryPayload: {
+        conversationId: targetConversationId,
+        content: text,
+        replyToId,
+      },
+    };
+
+    setReplyingTo(null);
+    setMessagesMap((prev) => ({
+      ...prev,
+      [targetConversationId]: [...(prev[targetConversationId] || []), optimisticMessage],
+    }));
+
+    const conv = conversationsRef.current.find((c) => c.id === targetConversationId);
+    if (conv) {
+      const preview =
+        conv.type === "group" ? `${user.name.split(" ")[0]}: ${text}` : text;
+      upsertConversation(
+        {
+          ...conv,
+          lastMessage: preview,
+          timestamp,
+          unread: 0,
+        },
+        true
+      );
+    }
+
+    void dispatchOptimisticTextSend({
+      conversationId: targetConversationId,
+      content: text,
+      replyToId,
+      clientTempId,
+    });
+  };
+
+  const handleRetryMessage = useCallback(
+    (failedMsg) => {
+      if (!failedMsg) return;
+      const retryPayload = failedMsg._retryPayload;
+      const conversationId =
+        retryPayload?.conversationId ||
+        failedMsg.conversationId ||
+        selectedIdRef.current;
+      const clientTempId = failedMsg.clientTempId || failedMsg.id;
+      const content = retryPayload?.content ?? failedMsg.content;
+      const replyToId = retryPayload?.replyToId ?? failedMsg.replyTo?.id ?? null;
+
+      if (!conversationId || !clientTempId || !content) return;
+
       setMessagesMap((prev) => {
-        const list = prev[selectedId] || [];
-        if (list.some((m) => m.id === sentMessage.id)) return prev;
+        const list = prev[conversationId];
+        if (!list) return prev;
         return {
           ...prev,
-          [selectedId]: [...list, sentMessage],
+          [conversationId]: list.map((m) =>
+            m.clientTempId === clientTempId || m.id === clientTempId
+              ? { ...m, status: "sending" }
+              : m
+          ),
         };
       });
 
-      const conv = conversationsRef.current.find((c) => c.id === selectedId);
-      if (conv) {
-        const summary =
-          sentMessage.content ||
-          (sentMessage.attachment?.name ? `Shared ${sentMessage.attachment.name}` : "");
-        const preview =
-          conv.type === "group"
-            ? `${user.name.split(" ")[0]}: ${summary}`
-            : summary;
-        upsertConversation(
-          {
-            ...conv,
-            lastMessage: preview,
-            timestamp: sentMessage.timestamp,
-            unread: 0,
-          },
-          true
-        );
-      }
-    }
-    setReplyingTo(null);
-  };
+      void dispatchOptimisticTextSend({
+        conversationId,
+        content,
+        replyToId,
+        clientTempId,
+      });
+    },
+    [dispatchOptimisticTextSend]
+  );
 
   const handleDeleteMessage = async (messageId) => {
     if (!selectedId) return;
+    if (typeof messageId === "string" && messageId.startsWith("temp-")) {
+      clearPendingSend(messageId, { abort: true });
+      setMessagesMap((prev) => ({
+        ...prev,
+        [selectedId]: (prev[selectedId] || []).filter(
+          (m) => m.id !== messageId && m.clientTempId !== messageId
+        ),
+      }));
+      return;
+    }
+
     if (isConnected) {
       try {
         await deleteMessageSocket({ messageId });
@@ -844,6 +1132,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
                   setEditingMessage(msg);
                 }}
                 onDelete={handleDeleteMessage}
+                onRetryMessage={handleRetryMessage}
                 onCancelContext={() => {
                   setReplyingTo(null);
                   setEditingMessage(null);

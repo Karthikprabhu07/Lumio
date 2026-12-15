@@ -5,7 +5,10 @@ import User from "../models/User.js";
 import { AppError } from "../middleware/errorMiddleware.js";
 import { escapeRegex, formatShortTime, isValidObjectId } from "../utils/chatHelpers.js";
 import { formatMessage } from "../utils/chatSerializers.js";
-import { assertConversationMember } from "./conversationService.js";
+import {
+  assertConversationMember,
+  assertConversationMemberLean,
+} from "./conversationService.js";
 
 const POPULATE_MESSAGE = [
   { path: "sender", select: "name username avatar presence" },
@@ -80,95 +83,166 @@ export const getConversationMessages = async (
 
 export const createPersistedMessage = async (
   conversationId,
-  currentUserId,
-  { content = "", replyToId = null, attachment = null }
+  senderUser,
+  { content = "", replyToId = null, attachment = null, clientTempId = null }
 ) => {
-  const conv = await assertConversationMember(conversationId, currentUserId);
+  const isUserObj = senderUser && typeof senderUser === "object";
+  const senderId = isUserObj ? senderUser.id.toString() : senderUser.toString();
 
-  let validReplyTo = null;
-  if (replyToId) {
-    if (!isValidObjectId(replyToId)) {
-      throw new AppError("Invalid reply target message ID", 400);
-    }
-    const target = await Message.findOne({
-      _id: replyToId,
-      conversation: conv._id,
-      deleted: { $ne: true },
-    }).select("_id");
-    if (!target) {
-      throw new AppError("Referenced reply message was not found", 404);
-    }
-    validReplyTo = target._id;
+  if (replyToId && !isValidObjectId(replyToId)) {
+    throw new AppError("Invalid reply target message ID", 400);
+  }
+
+  const [conv, replyTarget, fallbackSender] = await Promise.all([
+    assertConversationMemberLean(
+      conversationId,
+      senderId,
+      "participants type name mutedBy"
+    ),
+    replyToId
+      ? Message.findOne({
+          _id: replyToId,
+          conversation: conversationId,
+          deleted: { $ne: true },
+        })
+          .select("content deleted attachment sender")
+          .populate("sender", "name")
+          .lean()
+      : Promise.resolve(null),
+    isUserObj && senderUser.name
+      ? Promise.resolve({
+          _id: senderId,
+          name: senderUser.name,
+          username: senderUser.username,
+        })
+      : User.findById(senderId).select("name username").lean(),
+  ]);
+
+  if (replyToId && !replyTarget) {
+    throw new AppError("Referenced reply message was not found", 404);
   }
 
   const trimmedContent = typeof content === "string" ? content.trim() : "";
-  const messageType = attachment?.type === "image" ? "image" : attachment?.type === "file" ? "file" : "text";
+  const messageType =
+    attachment?.type === "image"
+      ? "image"
+      : attachment?.type === "file"
+        ? "file"
+        : "text";
 
   const created = await Message.create({
     conversation: conv._id,
-    sender: currentUserId,
+    sender: senderId,
     content: trimmedContent,
     type: messageType,
-    replyTo: validReplyTo,
+    replyTo: replyTarget ? replyTarget._id : null,
     ...(attachment && { attachment }),
-    deliveredTo: [currentUserId],
-    readBy: [currentUserId],
+    deliveredTo: [senderId],
+    readBy: [senderId],
   });
 
-  const meId = currentUserId.toString();
-  const mutedIds = new Set(conv.mutedBy.map((id) => id.toString()));
+  const participantIds = (conv.participants || []).map((id) => id.toString());
+  const senderProfile = fallbackSender || {
+    _id: senderId,
+    name: "Unknown User",
+    username: "user",
+  };
+
+  const formattedMessage = formatMessage(
+    created,
+    senderId,
+    participantIds.length,
+    {
+      senderOverride: senderProfile,
+      replyToOverride: replyTarget,
+      clientTempId,
+    }
+  );
+
+  const mutedIds = new Set((conv.mutedBy || []).map((id) => id.toString()));
   const otherRecipients = [];
-  const participantIds = conv.participants.map((id) => id.toString());
+  const incUnread = {};
 
   for (const pid of participantIds) {
-    if (pid === meId) continue;
-    const prevCount = conv.unreadCounts.get(pid) || 0;
-    conv.unreadCounts.set(pid, prevCount + 1);
+    if (pid === senderId) continue;
+    incUnread[`unreadCounts.${pid}`] = 1;
     if (!mutedIds.has(pid)) {
       otherRecipients.push(pid);
     }
   }
 
-  conv.lastMessage = created._id;
-  conv.lastMessageAt = created.createdAt;
-  await conv.save();
-
-  let savedNotifications = [];
-  if (otherRecipients.length > 0) {
-    const sender = await User.findById(currentUserId).select("name");
-    const senderName = sender?.name || "New message";
-    const isGroup = conv.type === "group";
-    const previewBody =
-      trimmedContent || (attachment?.name ? `Shared ${attachment.name}` : "New attachment");
-
-    savedNotifications = await Notification.insertMany(
-      otherRecipients.map((recipientId) => ({
-        recipient: recipientId,
-        sender: currentUserId,
-        conversation: conv._id,
-        message: created._id,
-        type: isGroup ? "group_message" : "direct_message",
-        title: isGroup ? `${senderName} in ${conv.name}` : senderName,
-        body: previewBody.slice(0, 140),
-      }))
+  const runBackgroundPersistence = (onNotificationsSaved) => {
+    const updateConversationTask = Conversation.updateOne(
+      { _id: conv._id },
+      {
+        $set: {
+          lastMessage: created._id,
+          lastMessageAt: created.createdAt,
+        },
+        ...(Object.keys(incUnread).length > 0 && { $inc: incUnread }),
+      }
     );
-  }
 
-  const populated = await Message.findById(created._id).populate(POPULATE_MESSAGE);
+    const createNotificationsTask =
+      otherRecipients.length > 0
+        ? (() => {
+            const senderName = senderProfile.name || "New message";
+            const isGroup = conv.type === "group";
+            const previewBody =
+              trimmedContent ||
+              (attachment?.name ? `Shared ${attachment.name}` : "New attachment");
+
+            return Notification.insertMany(
+              otherRecipients.map((recipientId) => ({
+                recipient: recipientId,
+                sender: senderId,
+                conversation: conv._id,
+                message: created._id,
+                type: isGroup ? "group_message" : "direct_message",
+                title: isGroup ? `${senderName} in ${conv.name}` : senderName,
+                body: previewBody.slice(0, 140),
+              }))
+            ).then((savedNotifications) => {
+              if (savedNotifications.length > 0) {
+                onNotificationsSaved?.(savedNotifications);
+              }
+              return savedNotifications;
+            });
+          })()
+        : Promise.resolve([]);
+
+    return Promise.allSettled([
+      updateConversationTask,
+      createNotificationsTask,
+    ]).then((results) => {
+      const labels = ["Conversation.updateOne", "Notification.insertMany"];
+      results.forEach((res, idx) => {
+        if (res.status === "rejected") {
+          console.error(
+            `[BackgroundPersistence] ${labels[idx]} failed for message ${created._id}:`,
+            res.reason
+          );
+        }
+      });
+      return results;
+    });
+  };
+
   return {
-    message: formatMessage(populated, currentUserId, conv.participants.length),
-    notifications: savedNotifications,
+    message: formattedMessage,
     participantIds,
+    runBackgroundPersistence,
   };
 };
 
 export const createMessage = async (
   conversationId,
-  currentUserId,
+  senderUser,
   payload
 ) => {
-  const { message } = await createPersistedMessage(conversationId, currentUserId, payload);
-  return message;
+  const persisted = await createPersistedMessage(conversationId, senderUser, payload);
+  persisted.runBackgroundPersistence();
+  return persisted.message;
 };
 
 export const updateMessage = async (messageId, currentUserId, content) => {

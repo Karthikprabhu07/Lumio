@@ -22,6 +22,7 @@ export const protect = async (req, _res, next) => {
 
     req.user = {
       id: user._id.toString(),
+      name: user.name,
       username: user.username,
       email: user.email,
     };

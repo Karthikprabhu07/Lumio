@@ -9,9 +9,9 @@ const targetConversationAndParticipants = (io, conversationId, participantIds = 
   return emitter;
 };
 
-export const broadcastNewMessage = (
+export const broadcastChatReceive = (
   ioOrNull,
-  { conversationId, message, notifications = [], participantIds = [] }
+  { conversationId, message, participantIds = [] }
 ) => {
   const io = ioOrNull || getIO();
   if (!io) return;
@@ -23,6 +23,11 @@ export const broadcastNewMessage = (
       message,
     }
   );
+};
+
+export const broadcastNotifications = (ioOrNull, notifications = []) => {
+  const io = ioOrNull || getIO();
+  if (!io || notifications.length === 0) return;
 
   for (const notif of notifications) {
     const formatted = formatNotification(notif);
@@ -31,6 +36,14 @@ export const broadcastNewMessage = (
       { notification: formatted }
     );
   }
+};
+
+export const broadcastNewMessage = (
+  ioOrNull,
+  { conversationId, message, notifications = [], participantIds = [] }
+) => {
+  broadcastChatReceive(ioOrNull, { conversationId, message, participantIds });
+  broadcastNotifications(ioOrNull, notifications);
 };
 
 export const broadcastMessageUpdated = (

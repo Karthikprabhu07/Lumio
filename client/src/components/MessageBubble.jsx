@@ -1,4 +1,16 @@
-import { Check, CheckCheck, FileText, Download, Image, Reply, Pencil, Trash2, Maximize2 } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  Clock,
+  RotateCcw,
+  FileText,
+  Download,
+  Image,
+  Reply,
+  Pencil,
+  Trash2,
+  Maximize2,
+} from "lucide-react";
 
 function getFileExtension(filename = "") {
   const parts = String(filename).split(".");
@@ -30,15 +42,40 @@ export default function MessageBubble({
   onReply,
   onEdit,
   onDelete,
+  onRetry,
   onPreviewImage,
 }) {
   const showAvatar = isGroup && !isOwn && isLastInCluster;
   const reserveAvatarSpace = isGroup && !isOwn && !isLastInCluster;
   const showSenderName = isGroup && !isOwn && isFirstInCluster;
   const radiusClass = getBubbleRadiusClass(isOwn, isFirstInCluster, isLastInCluster);
+  const isSending = message.status === "sending";
+  const isFailed = message.status === "failed";
 
   const renderTicks = () => {
     if (!isOwn) return null;
+
+    if (isSending) {
+      return (
+        <span title="Sending" aria-label="Sending" className="inline-flex">
+          <Clock className="w-3 h-3 opacity-70" />
+        </span>
+      );
+    }
+
+    if (isFailed) {
+      return (
+        <button
+          type="button"
+          onClick={() => onRetry?.(message)}
+          title="Failed to send. Click to retry."
+          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--status-unread)]/20 text-[var(--status-unread)] hover:bg-[var(--status-unread)]/30 font-mono text-[10px] font-semibold transition cursor-pointer"
+        >
+          <RotateCcw className="w-2.5 h-2.5" />
+          Retry
+        </button>
+      );
+    }
 
     if (message.status === "read") {
       return (
@@ -82,42 +119,46 @@ export default function MessageBubble({
         }`}
       >
         {/* Sleek Floating Pill Hover Action Toolbar */}
-        <div
-          className={`hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-md opacity-0 scale-95 pointer-events-none group-hover:opacity-100 group-hover:scale-100 group-hover:pointer-events-auto transition-all duration-150 mb-1 ${
-            isOwn ? "self-end" : "self-start"
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => onReply(message)}
-            title="Reply"
-            className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--accent-teal)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+        {!isSending && (
+          <div
+            className={`hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-md opacity-0 scale-95 pointer-events-none group-hover:opacity-100 group-hover:scale-100 group-hover:pointer-events-auto transition-all duration-150 mb-1 ${
+              isOwn ? "self-end" : "self-start"
+            }`}
           >
-            <Reply className="w-3.5 h-3.5" />
-          </button>
-          {isOwn && (
-            <>
-              {message.content && (
-                <button
-                  type="button"
-                  onClick={() => onEdit(message)}
-                  title="Edit"
-                  className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-              )}
+            {!isFailed && (
               <button
                 type="button"
-                onClick={() => onDelete(message.id)}
-                title="Delete"
-                className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--status-unread)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+                onClick={() => onReply(message)}
+                title="Reply"
+                className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--accent-teal)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Reply className="w-3.5 h-3.5" />
               </button>
-            </>
-          )}
-        </div>
+            )}
+            {isOwn && (
+              <>
+                {!isFailed && message.content && (
+                  <button
+                    type="button"
+                    onClick={() => onEdit(message)}
+                    title="Edit"
+                    className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onDelete(message.id)}
+                  title="Delete"
+                  className="p-1.5 rounded-full text-[var(--text-secondary)] hover:text-[var(--status-unread)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         {showSenderName && (
           <span className="text-[11px] font-medium text-[var(--text-secondary)] mb-1 ml-1">
@@ -138,9 +179,13 @@ export default function MessageBubble({
                   color: "var(--bubble-in-text)",
                 }
           }
-          className={`${radiusClass} px-4 py-2.5 text-sm leading-relaxed transition-shadow ${
+          className={`${radiusClass} px-4 py-2.5 text-sm leading-relaxed transition-all ${
             isOwn
-              ? "shadow-sm"
+              ? isFailed
+                ? "shadow-sm ring-1 ring-[var(--status-unread)]/70"
+                : isSending
+                  ? "shadow-sm opacity-90"
+                  : "shadow-sm"
               : "border border-[var(--border-subtle)] shadow-xs"
           }`}
         >

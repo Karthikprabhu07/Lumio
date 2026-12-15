@@ -64,6 +64,7 @@ export default function ChatWindow({
   onReply,
   onEdit,
   onDelete,
+  onRetryMessage,
   onCancelContext,
   onSendMessage,
   onTyping,
@@ -339,6 +340,7 @@ export default function ChatWindow({
                   onReply={onReply}
                   onEdit={onEdit}
                   onDelete={onDelete}
+                  onRetry={onRetryMessage}
                   onPreviewImage={setLightboxImage}
                 />
               );

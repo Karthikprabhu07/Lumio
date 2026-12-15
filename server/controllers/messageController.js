@@ -7,9 +7,10 @@ import {
 } from "../services/messageService.js";
 import { uploadAttachmentToCloudinary } from "../services/cloudinaryService.js";
 import {
+  broadcastChatReceive,
   broadcastMessageDeleted,
   broadcastMessageUpdated,
-  broadcastNewMessage,
+  broadcastNotifications,
 } from "../socket/broadcaster.js";
 
 export const getMessages = async (req, res, next) => {
@@ -33,20 +34,23 @@ export const sendMessage = async (req, res, next) => {
   try {
     const persisted = await createPersistedMessage(
       req.params.conversationId,
-      req.user.id,
+      req.user,
       req.validatedMessage
     );
 
-    broadcastNewMessage(null, {
+    broadcastChatReceive(null, {
       conversationId: req.params.conversationId,
       message: persisted.message,
-      notifications: persisted.notifications,
       participantIds: persisted.participantIds,
     });
 
     res.status(201).json({
       success: true,
       message: persisted.message,
+    });
+
+    persisted.runBackgroundPersistence((savedNotifications) => {
+      broadcastNotifications(null, savedNotifications);
     });
   } catch (error) {
     next(error);
@@ -72,7 +76,7 @@ export const sendAttachmentMessage = async (req, res, next) => {
 
     const persisted = await createPersistedMessage(
       req.params.conversationId,
-      req.user.id,
+      req.user,
       {
         content,
         replyToId,
@@ -80,16 +84,19 @@ export const sendAttachmentMessage = async (req, res, next) => {
       }
     );
 
-    broadcastNewMessage(null, {
+    broadcastChatReceive(null, {
       conversationId: req.params.conversationId,
       message: persisted.message,
-      notifications: persisted.notifications,
       participantIds: persisted.participantIds,
     });
 
     res.status(201).json({
       success: true,
       message: persisted.message,
+    });
+
+    persisted.runBackgroundPersistence((savedNotifications) => {
+      broadcastNotifications(null, savedNotifications);
     });
   } catch (error) {
     next(error);

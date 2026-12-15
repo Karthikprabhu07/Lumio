@@ -142,23 +142,29 @@ export function SocketProvider({ children }) {
   );
 
   const sendMessageSocket = useCallback(
-    ({ conversationId, content, replyToId = null }) =>
+    ({ conversationId, content, replyToId = null, clientTempId = null }) =>
       new Promise((resolve, reject) => {
         if (!socket || !socket.connected) {
           reject(new Error("Socket is not connected"));
           return;
         }
-        socket.emit(
-          "chat:send",
-          { conversationId, content, replyToId },
-          (ack) => {
-            if (!ack?.ok) {
-              reject(new Error(ack?.message || "Failed to send message"));
-              return;
+        socket
+          .timeout(10000)
+          .emit(
+            "chat:send",
+            { conversationId, content, replyToId, clientTempId },
+            (err, ack) => {
+              if (err) {
+                reject(new Error("Message send timed out"));
+                return;
+              }
+              if (!ack?.ok) {
+                reject(new Error(ack?.message || "Failed to send message"));
+                return;
+              }
+              resolve(ack.message);
             }
-            resolve(ack.message);
-          }
-        );
+          );
       }),
     [socket]
   );

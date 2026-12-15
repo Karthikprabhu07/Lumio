@@ -37,6 +37,33 @@ export const assertConversationMember = async (conversationId, userId) => {
   return conversation;
 };
 
+export const assertConversationMemberLean = async (
+  conversationId,
+  userId,
+  selectFields = "participants type"
+) => {
+  if (!isValidObjectId(conversationId)) {
+    throw new AppError("Invalid conversation ID", 400);
+  }
+
+  const conversation = await Conversation.findById(conversationId)
+    .select(selectFields)
+    .lean();
+  if (!conversation) {
+    throw new AppError("Conversation not found", 404);
+  }
+
+  const targetId = userId.toString();
+  const isMember = (conversation.participants || []).some(
+    (id) => id.toString() === targetId
+  );
+  if (!isMember) {
+    throw new AppError("You do not have access to this conversation", 403);
+  }
+
+  return conversation;
+};
+
 const getConversationAttachments = async (conversationIds) => {
   if (!conversationIds.length) {
     return { mediaMap: new Map(), filesMap: new Map() };

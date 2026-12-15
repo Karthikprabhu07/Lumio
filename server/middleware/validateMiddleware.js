@@ -224,7 +224,7 @@ export const validateAdminUpdate = (req, _res, next) => {
 };
 
 export const validateMessageBody = (req, _res, next) => {
-  const { content, replyToId } = req.body || {};
+  const { content, replyToId, clientTempId } = req.body || {};
 
   if (typeof content !== "string" || content.trim().length === 0) {
     return next(new AppError("Message content cannot be empty", 400));
@@ -238,9 +238,17 @@ export const validateMessageBody = (req, _res, next) => {
     return next(new AppError("Invalid replyToId", 400));
   }
 
+  const safeClientTempId =
+    typeof clientTempId === "string" &&
+    clientTempId.trim().length > 0 &&
+    clientTempId.trim().length <= 120
+      ? clientTempId.trim()
+      : null;
+
   req.validatedMessage = {
     content: content.trim(),
     replyToId: replyToId || null,
+    clientTempId: safeClientTempId,
   };
   return next();
 };
