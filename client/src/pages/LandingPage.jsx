@@ -1,5 +1,8 @@
-import { ArrowRight, Sun, Moon, Shield, Zap, Layers, Image, CheckCheck } from "lucide-react";
+import { ArrowRight, Sun, Moon, Shield, Zap, Layers, Image, CheckCheck, Download } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
+import { isNative } from "../utils/platform";
+
+const ANDROID_APK_URL = "https://github.com/Karthikprabhu07/Lumio/releases/latest/download/lumio.apk";
 
 const FEATURES = [
   {
@@ -111,6 +114,17 @@ export default function LandingPage({ onLaunchApp, onOpenAuth, onGetStarted }) {
             >
               Launch Workspace
             </button>
+            {!isNative && (
+              <a
+                href={ANDROID_APK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-3 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-primary)] text-sm font-medium inline-flex items-center gap-2 transition cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-[var(--text-secondary)]" />
+                <span>Download Android APK</span>
+              </a>
+            )}
           </div>
         </div>
 

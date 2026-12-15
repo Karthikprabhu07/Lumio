@@ -1,27 +1,36 @@
-# Lumio — Real-Time Messaging Platform (Swiss Editorial Dark UI + Phase 1 Setup)
+# Lumio — Private Real-Time Messaging
 
-Full-stack MERN + Socket.IO real-time messaging platform featuring private chats, group conversations, media sharing, and live presence.
+Privacy-first MERN + Socket.IO real-time messaging platform featuring Invite-Code-Only connections, client-side Web Crypto End-to-End Encryption, and universal Web PWA + Capacitor Android support.
 
-## Included in This Package
-- **Frontend (`client/`):** Complete responsive Swiss Editorial Dark UI (`#0F0F0E` carbon, `#161614` graphite, `#282825` 1px hairlines, `#F4F1EA` bone white, `#FF5722` signal vermilion):
-  - Landing Page (`pages/LandingPage.jsx`)
-  - 50/50 Split Auth Page (`pages/AuthPage.jsx`)
-  - Profile & Settings Page (`pages/SettingsPage.jsx`)
-  - 3-Zone Desktop & Responsive Mobile Dashboard (`TopCommandBar`, `ConversationSidebar`, `ChatWindow`, `MessageBubble`, `MessageComposer`, `InfoPanel`, `MobileBottomNav`, `SearchModal`)
-- **Backend (`server/`):** Express + Node.js server with Helmet, CORS, MongoDB/Mongoose connection (`config/db.js`), `/api/health` route, and centralized error handling.
+## Live Platforms
 
-## Quick Start
+- **Web App:** [https://lumio-eight-iota.vercel.app](https://lumio-eight-iota.vercel.app)
+- **Android App (Direct APK Download):** [**Download lumio.apk (Latest Release)**](https://github.com/Karthikprabhu07/Lumio/releases/latest/download/lumio.apk)
 
-### 1. Run Frontend (UI Preview)
+[![Download Android APK](https://img.shields.io/badge/Android-Download%20lumio.apk-060709?style=for-the-badge&logo=android&logoColor=10B981)](https://github.com/Karthikprabhu07/Lumio/releases/latest/download/lumio.apk)
+
+> **Android Install Note:** Download `lumio.apk` from the link above, then tap the downloaded file on your phone.  
+> If prompted by Android, enable **"Install unknown apps"** for your browser or file manager to complete installation.
+
+## Core Features
+
+- **Monolithic Black Quartz UI:** Smoked obsidian glass surfaces with crisp bevel borders, dual Black/Alabaster Quartz themes, desktop split layout, and mobile safe-area ergonomics.
+- **End-to-End Encryption (E2EE):** Native Web Crypto API (`ECDH` `P-256` key agreement + `AES-GCM` 256-bit encryption) for direct 1-on-1 chats with per-message random 12-byte IVs.
+- **Invite-Code-Only Connections:** Connect privately using shareable/regenerable `LM-XXXX-XXXX` Connect Codes—public stranger search is disabled (`/api/users/search` returns existing co-participants only).
+- **Real-Time Socket.IO Messaging:** Instant optimistic sending, typing indicators, quoted replies, message edit/delete, delivery/read ticks, Web Audio Quartz Chime alerts, and Cloudinary image/document uploads.
+- **Cross-Platform Web + Android:** Single React 19 + Vite codebase powering both the standalone Vercel PWA and the Capacitor Android wrapper (`com.lumio.app`) backed by Node.js/Express + Socket.IO + MongoDB Atlas on Render.
+
+## Local Development
+
+### 1. Frontend (`client/`)
 ```bash
 cd client
 npm install
 npm run dev
 ```
-Open `http://localhost:5173` and use the top preview bar (`LANDING`, `AUTH`, `DASHBOARD`) or press `Ctrl+K` / `Cmd+K` for Spotlight Search.
 
-### 2. Run Backend (with MongoDB Atlas or Local MongoDB)
-Update `server/.env` with your `MONGO_URI`, then run:
+### 2. Backend (`server/`)
+Configure `server/.env` (`MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`), then run:
 ```bash
 cd server
 npm install
