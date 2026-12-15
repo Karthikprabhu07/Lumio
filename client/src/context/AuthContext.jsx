@@ -8,8 +8,29 @@ import {
   updateProfileRequest,
   uploadAvatarRequest,
 } from "../services/authService";
+import { regenerateConnectCodeRequest, savePublicKeyRequest } from "../services/chatService";
+import { initUserKeys } from "../utils/cryptoEngine";
 
 const AuthContext = createContext(null);
+
+async function syncUserE2EEKeys(rawUser) {
+  const userId = rawUser?.id || rawUser?._id;
+  if (!userId) return rawUser;
+
+  try {
+    const keys = await initUserKeys(userId);
+    if (keys?.publicKeyString && rawUser.publicKey !== keys.publicKeyString) {
+      const updated = await savePublicKeyRequest(keys.publicKeyString);
+      if (updated?.user) {
+        return updated.user;
+      }
+    }
+  } catch (err) {
+    console.error("[E2EE] Failed to sync device public key:", err);
+  }
+
+  return rawUser;
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -18,8 +39,9 @@ export function AuthProvider({ children }) {
   const refreshUser = useCallback(async () => {
     try {
       const data = await getMeRequest();
-      setUser(data.user || null);
-      return data.user || null;
+      const syncedUser = data.user ? await syncUserE2EEKeys(data.user) : null;
+      setUser(syncedUser);
+      return syncedUser;
     } catch {
       setUser(null);
       return null;
@@ -37,8 +59,9 @@ export function AuthProvider({ children }) {
     if (data?.token) {
       setAuthToken(data.token);
     }
-    setUser(data.user);
-    return data.user;
+    const syncedUser = await syncUserE2EEKeys(data.user);
+    setUser(syncedUser);
+    return syncedUser;
   }, []);
 
   const login = useCallback(async (payload) => {
@@ -46,8 +69,9 @@ export function AuthProvider({ children }) {
     if (data?.token) {
       setAuthToken(data.token);
     }
-    setUser(data.user);
-    return data.user;
+    const syncedUser = await syncUserE2EEKeys(data.user);
+    setUser(syncedUser);
+    return syncedUser;
   }, []);
 
   const logout = useCallback(async () => {
@@ -71,6 +95,14 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const regenerateConnectCode = useCallback(async () => {
+    const data = await regenerateConnectCodeRequest();
+    if (data?.user) {
+      setUser(data.user);
+    }
+    return data?.user || null;
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -81,9 +113,20 @@ export function AuthProvider({ children }) {
       logout,
       updateProfile,
       uploadAvatar,
+      regenerateConnectCode,
       refreshUser,
     }),
-    [user, isLoading, register, login, logout, updateProfile, uploadAvatar, refreshUser]
+    [
+      user,
+      isLoading,
+      register,
+      login,
+      logout,
+      updateProfile,
+      uploadAvatar,
+      regenerateConnectCode,
+      refreshUser,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

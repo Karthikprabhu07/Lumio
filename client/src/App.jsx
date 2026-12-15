@@ -17,6 +17,13 @@ import { useSocket } from "./context/SocketContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { playIncomingChime } from "./utils/soundEngine";
 import {
+  decryptMessage,
+  decryptMessageRecord,
+  deriveSharedKey,
+  encryptMessage,
+  getLocalPrivateKeyJwk,
+} from "./utils/cryptoEngine";
+import {
   addGroupMembersRequest,
   createGroupChatRequest,
   deleteMessageRequest,
@@ -180,6 +187,70 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     [clearPendingSend]
   );
 
+  const resolveSharedKeyForConv = useCallback(async (conv) => {
+    const uid = userRef.current?.id || userRef.current?._id;
+    if (!uid || !conv || conv.type !== "private" || !conv.otherUserPublicKey) {
+      return null;
+    }
+    const myPriv = getLocalPrivateKeyJwk(uid);
+    if (!myPriv) return null;
+    return deriveSharedKey(myPriv, conv.otherUserPublicKey);
+  }, []);
+
+  const hydrateConversationPreview = useCallback(
+    async (conv) => {
+      if (
+        !conv ||
+        conv.type !== "private" ||
+        !conv.lastMessageMeta?.isEncrypted ||
+        !conv.lastMessageMeta?.iv ||
+        !conv.lastMessageMeta?.content
+      ) {
+        return conv;
+      }
+
+      const sharedKey = await resolveSharedKeyForConv(conv);
+      const decryptedPreview = await decryptMessage(
+        conv.lastMessageMeta.content,
+        conv.lastMessageMeta.iv,
+        sharedKey
+      );
+      return {
+        ...conv,
+        lastMessage: decryptedPreview,
+      };
+    },
+    [resolveSharedKeyForConv]
+  );
+
+  const decryptMessagesForConv = useCallback(
+    async (convId, messageList = [], explicitConv = null) => {
+      if (!messageList.length) return messageList;
+      const needsDecryption = messageList.some(
+        (m) => m?.isEncrypted || m?.replyTo?.isEncrypted
+      );
+      if (!needsDecryption) return messageList;
+
+      let targetConv =
+        explicitConv || conversationsRef.current.find((c) => c.id === convId) || null;
+      if ((!targetConv || (targetConv.type === "private" && !targetConv.otherUserPublicKey)) && convId) {
+        try {
+          const details = await getConversationDetailsRequest(convId);
+          if (details?.conversation) {
+            targetConv = await hydrateConversationPreview(details.conversation);
+            upsertConversation(targetConv);
+          }
+        } catch {
+          // Ignore detail refresh failure; decryptMessage handles missing keys safely
+        }
+      }
+
+      const sharedKey = await resolveSharedKeyForConv(targetConv);
+      return Promise.all(messageList.map((m) => decryptMessageRecord(m, sharedKey)));
+    },
+    [hydrateConversationPreview, resolveSharedKeyForConv, upsertConversation]
+  );
+
   const dispatchOptimisticTextSend = useCallback(
     async ({ conversationId, content, replyToId, clientTempId }) => {
       clearPendingSend(clientTempId, { abort: true });
@@ -198,15 +269,39 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         abortController,
       });
 
+      let targetConv = conversationsRef.current.find((c) => c.id === conversationId);
+      let payloadContent = content;
+      let isEncrypted = false;
+      let iv = null;
+
+      try {
+        const sharedKey = await resolveSharedKeyForConv(targetConv);
+        if (sharedKey) {
+          const encrypted = await encryptMessage(content, sharedKey);
+          payloadContent = encrypted.ciphertext;
+          iv = encrypted.iv;
+          isEncrypted = true;
+        }
+      } catch {
+        if (!timedOut && pendingSendTimersRef.current.has(clientTempId)) {
+          markOptimisticFailed(conversationId, clientTempId);
+        }
+        return;
+      }
+
+      if (timedOut || !pendingSendTimersRef.current.has(clientTempId)) return;
+
       let sentMessage = null;
       try {
         if (isConnectedRef.current) {
           try {
             sentMessage = await sendMessageSocket({
               conversationId,
-              content,
+              content: payloadContent,
               replyToId,
               clientTempId,
+              isEncrypted,
+              iv,
             });
           } catch (socketErr) {
             if (!pendingSendTimersRef.current.has(clientTempId)) {
@@ -218,7 +313,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
             ) {
               const data = await sendMessageRequest(
                 conversationId,
-                { content, replyToId, clientTempId },
+                { content: payloadContent, replyToId, clientTempId, isEncrypted, iv },
                 abortController ? { signal: abortController.signal } : {}
               );
               sentMessage = data.message;
@@ -229,7 +324,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         } else {
           const data = await sendMessageRequest(
             conversationId,
-            { content, replyToId, clientTempId },
+            { content: payloadContent, replyToId, clientTempId, isEncrypted, iv },
             abortController ? { signal: abortController.signal } : {}
           );
           sentMessage = data.message;
@@ -245,10 +340,16 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       clearPendingSend(clientTempId);
 
       if (sentMessage) {
+        const [decryptedSent] = await decryptMessagesForConv(
+          conversationId,
+          [sentMessage],
+          targetConv
+        );
+        const finalMsg = decryptedSent || sentMessage;
         const reconciledMessage =
-          sentMessage.clientTempId || !clientTempId
-            ? sentMessage
-            : { ...sentMessage, clientTempId };
+          finalMsg.clientTempId || !clientTempId
+            ? finalMsg
+            : { ...finalMsg, clientTempId };
 
         setMessagesMap((prev) => {
           const existing = prev[conversationId];
@@ -286,7 +387,14 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         }
       }
     },
-    [clearPendingSend, markOptimisticFailed, sendMessageSocket, upsertConversation]
+    [
+      clearPendingSend,
+      decryptMessagesForConv,
+      markOptimisticFailed,
+      resolveSharedKeyForConv,
+      sendMessageSocket,
+      upsertConversation,
+    ]
   );
 
   const clearUserTyping = useCallback((conversationId, typerId) => {
@@ -319,7 +427,8 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         getConversationsRequest(),
         getNotificationsRequest(20).catch(() => ({ unreadCount: 0 })),
       ]);
-      const list = convData.conversations || [];
+      const rawList = convData.conversations || [];
+      const list = await Promise.all(rawList.map((c) => hydrateConversationPreview(c)));
       setConversations(list);
       setUnreadAlerts(notifData.unreadCount || 0);
       setSelectedId((prev) => {
@@ -329,7 +438,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     } finally {
       setLoadingConversations(false);
     }
-  }, []);
+  }, [hydrateConversationPreview]);
 
   useEffect(() => {
     if (user?.id) {
@@ -346,9 +455,14 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       try {
         const data = await getMessagesRequest(selectedId, { limit: 50 });
         if (!active) return;
+        const decryptedMessages = await decryptMessagesForConv(
+          selectedId,
+          data.messages || []
+        );
+        if (!active) return;
         setMessagesMap((prev) => ({
           ...prev,
-          [selectedId]: data.messages || [],
+          [selectedId]: decryptedMessages,
         }));
         setHasMoreMap((prev) => ({
           ...prev,
@@ -372,7 +486,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     return () => {
       active = false;
     };
-  }, [selectedId, isConnected, emitRead]);
+  }, [selectedId, isConnected, emitRead, decryptMessagesForConv]);
 
   useEffect(() => {
     if (!isConnected || !selectedId) return;
@@ -409,13 +523,34 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         clearPendingSend(message.clientTempId);
       }
 
+      let knownConv = conversationsRef.current.find((c) => c.id === conversationId) || null;
+      if (
+        (!knownConv || (message.isEncrypted && knownConv.type === "private" && !knownConv.otherUserPublicKey))
+      ) {
+        try {
+          const details = await getConversationDetailsRequest(conversationId);
+          if (details?.conversation) {
+            knownConv = await hydrateConversationPreview(details.conversation);
+          }
+        } catch {
+          // Ignore if inaccessible
+        }
+      }
+
+      const [decryptedMessage] = await decryptMessagesForConv(
+        conversationId,
+        [message],
+        knownConv
+      );
+      const resolvedMessage = decryptedMessage || message;
+
       setMessagesMap((prev) => {
         const existing = prev[conversationId];
         if (!existing && conversationId !== selectedIdRef.current) {
           return prev;
         }
         const list = existing || [];
-        const nextList = reconcileIncomingMessage(list, message);
+        const nextList = reconcileIncomingMessage(list, resolvedMessage);
         if (nextList === list) {
           return prev;
         }
@@ -425,21 +560,20 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         };
       });
 
-      const isOwnMessage = message.senderId === user.id;
+      const isOwnMessage = resolvedMessage.senderId === user.id;
       const isCurrentlyOpen =
         conversationId === selectedIdRef.current &&
         activeTabRef.current !== "settings" &&
         document.visibilityState === "visible";
 
-      const knownConv = conversationsRef.current.find((c) => c.id === conversationId);
       const isConversationMuted = Boolean(knownConv?.muted);
       const isOtherConversation =
         conversationId !== selectedIdRef.current || activeTabRef.current === "settings";
 
       if (!isOwnMessage) {
-        emitDelivered(conversationId, [message.id]);
+        emitDelivered(conversationId, [resolvedMessage.id]);
         if (isCurrentlyOpen) {
-          emitRead(conversationId, [message.id]);
+          emitRead(conversationId, [resolvedMessage.id]);
         }
         if (!isConversationMuted && (document.hidden || isOtherConversation)) {
           playIncomingChime();
@@ -448,37 +582,32 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
 
       if (knownConv) {
         const textSummary =
-          message.content ||
-          (message.attachment?.name ? `Shared ${message.attachment.name}` : "");
+          resolvedMessage.content ||
+          (resolvedMessage.attachment?.name ? `Shared ${resolvedMessage.attachment.name}` : "");
         const preview =
           knownConv.type === "group"
-            ? `${message.senderName.split(" ")[0]}: ${textSummary}`
+            ? `${resolvedMessage.senderName.split(" ")[0]}: ${textSummary}`
             : textSummary;
 
         upsertConversation(
           {
             ...knownConv,
             lastMessage: preview,
-            timestamp: message.timestamp,
+            timestamp: resolvedMessage.timestamp,
             unread:
               isCurrentlyOpen || isOwnMessage ? 0 : (knownConv.unread || 0) + 1,
           },
           true
         );
 
-        if (message.attachment) {
+        if (resolvedMessage.attachment) {
           getConversationDetailsRequest(conversationId)
-            .then((d) => d.conversation && upsertConversation(d.conversation))
+            .then(async (d) => {
+              if (d.conversation) {
+                upsertConversation(await hydrateConversationPreview(d.conversation));
+              }
+            })
             .catch(() => {});
-        }
-      } else {
-        try {
-          const data = await getConversationDetailsRequest(conversationId);
-          if (data.conversation) {
-            upsertConversation(data.conversation, true);
-          }
-        } catch {
-          // Ignore if user no longer has access
         }
       }
     };
@@ -529,26 +658,27 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       });
     };
 
-    const handleMessageEdit = ({ conversationId, message, isLastMessage } = {}) => {
+    const handleMessageEdit = async ({ conversationId, message, isLastMessage } = {}) => {
       if (!conversationId || !message) return;
+      const known = conversationsRef.current.find((c) => c.id === conversationId);
+      const [decrypted] = await decryptMessagesForConv(conversationId, [message], known);
+      const resolved = decrypted || message;
+
       setMessagesMap((prev) => {
         const list = prev[conversationId];
         if (!list) return prev;
         return {
           ...prev,
-          [conversationId]: list.map((m) => (m.id === message.id ? message : m)),
+          [conversationId]: list.map((m) => (m.id === resolved.id ? resolved : m)),
         };
       });
 
-      if (isLastMessage) {
-        const known = conversationsRef.current.find((c) => c.id === conversationId);
-        if (known) {
-          const preview =
-            known.type === "group"
-              ? `${message.senderName.split(" ")[0]}: ${message.content}`
-              : message.content;
-          upsertConversation({ ...known, lastMessage: preview });
-        }
+      if (isLastMessage && known) {
+        const preview =
+          known.type === "group"
+            ? `${resolved.senderName.split(" ")[0]}: ${resolved.content}`
+            : resolved.content;
+        upsertConversation({ ...known, lastMessage: preview });
       }
     };
 
@@ -628,7 +758,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       try {
         const data = await getConversationDetailsRequest(conversationId);
         if (data.conversation) {
-          upsertConversation(data.conversation);
+          upsertConversation(await hydrateConversationPreview(data.conversation));
         }
       } catch (err) {
         if (err.status === 403 || err.status === 404) {
@@ -672,6 +802,8 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     clearPendingSend,
     emitDelivered,
     emitRead,
+    decryptMessagesForConv,
+    hydrateConversationPreview,
   ]);
 
   useEffect(() => {
@@ -807,7 +939,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   const handleStartPrivateChat = async (recipientId) => {
     const data = await startPrivateChatRequest(recipientId);
     if (data.conversation) {
-      upsertConversation(data.conversation, true);
+      upsertConversation(await hydrateConversationPreview(data.conversation), true);
       setSelectedId(data.conversation.id);
       setActiveTab("inbox");
       navigate("/dashboard");
@@ -818,7 +950,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   const handleCreateGroup = async (payload) => {
     const data = await createGroupChatRequest(payload);
     if (data.conversation) {
-      upsertConversation(data.conversation, true);
+      upsertConversation(await hydrateConversationPreview(data.conversation), true);
       setSelectedId(data.conversation.id);
       setActiveTab("inbox");
       setSidebarFilter("all");
@@ -834,9 +966,13 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       limit: 50,
       before: oldest.createdAt || oldest.id,
     });
+    const decryptedOlder = await decryptMessagesForConv(
+      selectedId,
+      data.messages || []
+    );
     setMessagesMap((prev) => ({
       ...prev,
-      [selectedId]: [...(data.messages || []), ...(prev[selectedId] || [])],
+      [selectedId]: [...decryptedOlder, ...(prev[selectedId] || [])],
     }));
     setHasMoreMap((prev) => ({
       ...prev,
@@ -848,27 +984,56 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     if (!selectedId) return;
 
     if (editingMessage) {
+      const targetConv = conversationsRef.current.find((c) => c.id === selectedId);
+      const sharedKey = await resolveSharedKeyForConv(targetConv);
+      let payloadContent = text;
+      let isEncrypted = false;
+      let iv = null;
+
+      if (sharedKey) {
+        const enc = await encryptMessage(text, sharedKey);
+        payloadContent = enc.ciphertext;
+        iv = enc.iv;
+        isEncrypted = true;
+      }
+
       let editedMsg = null;
       if (isConnected) {
         try {
           editedMsg = await editMessageSocket({
             messageId: editingMessage.id,
-            content: text,
+            content: payloadContent,
+            isEncrypted,
+            iv,
           });
         } catch {
-          const data = await editMessageRequest(editingMessage.id, text);
+          const data = await editMessageRequest(editingMessage.id, {
+            content: payloadContent,
+            isEncrypted,
+            iv,
+          });
           editedMsg = data.message;
         }
       } else {
-        const data = await editMessageRequest(editingMessage.id, text);
+        const data = await editMessageRequest(editingMessage.id, {
+          content: payloadContent,
+          isEncrypted,
+          iv,
+        });
         editedMsg = data.message;
       }
 
       if (editedMsg) {
+        const [decryptedEdited] = await decryptMessagesForConv(
+          selectedId,
+          [editedMsg],
+          targetConv
+        );
+        const finalEdited = decryptedEdited || { ...editedMsg, content: text };
         setMessagesMap((prev) => ({
           ...prev,
           [selectedId]: (prev[selectedId] || []).map((m) =>
-            m.id === editingMessage.id ? editedMsg : m
+            m.id === editingMessage.id ? finalEdited : m
           ),
         }));
       }
@@ -931,6 +1096,9 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       minute: "2-digit",
     });
 
+    const conv = conversationsRef.current.find((c) => c.id === targetConversationId);
+    const willEncrypt = Boolean(conv?.type === "private" && conv?.otherUserPublicKey);
+
     const optimisticMessage = {
       id: clientTempId,
       clientTempId,
@@ -939,6 +1107,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       senderName: user.name,
       senderAvatar: user.avatar || "",
       content: text,
+      isEncrypted: willEncrypt,
       timestamp,
       status: "sending",
       edited: false,
@@ -957,7 +1126,6 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       [targetConversationId]: [...(prev[targetConversationId] || []), optimisticMessage],
     }));
 
-    const conv = conversationsRef.current.find((c) => c.id === targetConversationId);
     if (conv) {
       const preview =
         conv.type === "group" ? `${user.name.split(" ")[0]}: ${text}` : text;
@@ -1199,8 +1367,8 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}
         conversations={conversationsWithLiveState}
+        messagesMap={messagesMap}
         onSelectConversation={handleSelectConversation}
-        onStartPrivateChat={handleStartPrivateChat}
       />
 
       <NewConversationModal

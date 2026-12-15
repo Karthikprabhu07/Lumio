@@ -2,6 +2,7 @@ import {
   registerUser,
   authenticateUser,
   getUserById,
+  ensureUserConnectCode,
   updateUserProfile,
   markUserLoggedOut,
   updateUserAvatar,
@@ -52,7 +53,8 @@ export const login = async (req, res, next) => {
 
 export const getMe = async (req, res, next) => {
   try {
-    const user = req.currentUser || (await getUserById(req.user.id));
+    const rawUser = req.currentUser || (await getUserById(req.user.id));
+    const user = await ensureUserConnectCode(rawUser);
 
     res.status(200).json({
       success: true,

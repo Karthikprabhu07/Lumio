@@ -64,16 +64,36 @@ export const registerChatHandlers = (io, socket) => {
         content,
         replyToId = null,
         clientTempId = null,
+        isEncrypted = false,
+        iv = null,
       } = payload;
+
+      const encryptedFlag = Boolean(isEncrypted);
 
       if (typeof conversationId !== "string" || !conversationId.trim()) {
         throw new Error("conversationId is required");
       }
-      if (typeof content !== "string" || content.trim().length === 0) {
-        throw new Error("Message content cannot be empty");
+      if (typeof content !== "string") {
+        throw new Error("Message content must be a string");
       }
-      if (content.trim().length > 4000) {
-        throw new Error("Message cannot exceed 4000 characters");
+
+      if (encryptedFlag) {
+        if (content.length === 0) {
+          throw new Error("Encrypted message content cannot be empty");
+        }
+        if (content.length > 8000) {
+          throw new Error("Encrypted message payload exceeds maximum size");
+        }
+        if (typeof iv !== "string" || iv.trim().length === 0 || iv.trim().length > 128) {
+          throw new Error("Valid initialization vector (iv) is required");
+        }
+      } else {
+        if (content.trim().length === 0) {
+          throw new Error("Message content cannot be empty");
+        }
+        if (content.trim().length > 4000) {
+          throw new Error("Message cannot exceed 4000 characters");
+        }
       }
 
       const safeClientTempId =
@@ -84,9 +104,11 @@ export const registerChatHandlers = (io, socket) => {
           : null;
 
       const persisted = await createPersistedMessage(conversationId, socket.user, {
-        content: content.trim(),
+        content: encryptedFlag ? content : content.trim(),
         replyToId,
         clientTempId: safeClientTempId,
+        isEncrypted: encryptedFlag,
+        iv: encryptedFlag ? iv.trim() : null,
       });
 
       broadcastChatReceive(io, {
@@ -150,19 +172,36 @@ export const registerChatHandlers = (io, socket) => {
     }
   });
 
-  socket.on("message:edit", async ({ messageId, content } = {}, ack) => {
+  socket.on("message:edit", async ({ messageId, content, isEncrypted = false, iv = null } = {}, ack) => {
     try {
+      const encryptedFlag = Boolean(isEncrypted);
       if (typeof messageId !== "string" || !messageId.trim()) {
         throw new Error("messageId is required");
       }
-      if (typeof content !== "string" || content.trim().length === 0) {
-        throw new Error("Message content cannot be empty");
+      if (typeof content !== "string") {
+        throw new Error("Message content must be a string");
       }
-      if (content.trim().length > 4000) {
-        throw new Error("Message cannot exceed 4000 characters");
+      if (encryptedFlag) {
+        if (content.length === 0 || content.length > 8000) {
+          throw new Error("Encrypted message payload size is invalid");
+        }
+        if (typeof iv !== "string" || iv.trim().length === 0 || iv.trim().length > 128) {
+          throw new Error("Valid initialization vector (iv) is required");
+        }
+      } else {
+        if (content.trim().length === 0) {
+          throw new Error("Message content cannot be empty");
+        }
+        if (content.trim().length > 4000) {
+          throw new Error("Message cannot exceed 4000 characters");
+        }
       }
 
-      const result = await updateMessage(messageId, userId, content);
+      const result = await updateMessage(messageId, userId, {
+        content: encryptedFlag ? content : content.trim(),
+        isEncrypted: encryptedFlag,
+        iv: encryptedFlag ? iv.trim() : null,
+      });
       broadcastMessageUpdated(io, {
         conversationId: result.message.conversationId,
         message: result.message,

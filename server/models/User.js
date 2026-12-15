@@ -63,6 +63,18 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    connectCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      uppercase: true,
+      trim: true,
+    },
+    publicKey: {
+      type: String,
+      default: null,
+      maxlength: [2048, "Public key exceeds maximum length"],
+    },
   },
   {
     timestamps: true,

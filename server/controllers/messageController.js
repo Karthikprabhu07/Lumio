@@ -108,7 +108,7 @@ export const editMessage = async (req, res, next) => {
     const result = await updateMessage(
       req.params.messageId,
       req.user.id,
-      req.validatedMessage.content
+      req.validatedMessage
     );
 
     broadcastMessageUpdated(null, {

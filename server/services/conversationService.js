@@ -6,7 +6,7 @@ import { AppError } from "../middleware/errorMiddleware.js";
 import { formatShortTime, isValidObjectId } from "../utils/chatHelpers.js";
 import { formatConversation } from "../utils/chatSerializers.js";
 
-const PARTICIPANT_FIELDS = "name username email bio avatar presence lastSeen";
+const PARTICIPANT_FIELDS = "name username email bio avatar presence lastSeen publicKey";
 
 const populateConversationQuery = (query) =>
   query

@@ -1,5 +1,13 @@
 import User from "../models/User.js";
 import { AppError } from "../middleware/errorMiddleware.js";
+import { generateUniqueConnectCode } from "../utils/userHelpers.js";
+
+export const ensureUserConnectCode = async (user) => {
+  if (!user || user.connectCode) return user;
+  user.connectCode = await generateUniqueConnectCode(User);
+  await user.save();
+  return user;
+};
 
 export const registerUser = async ({ name, username, email, password }) => {
   const existingUser = await User.findOne({
@@ -13,11 +21,14 @@ export const registerUser = async ({ name, username, email, password }) => {
     throw new AppError("This username is already taken", 409);
   }
 
+  const connectCode = await generateUniqueConnectCode(User);
+
   const user = await User.create({
     name,
     username,
     email,
     password,
+    connectCode,
     presence: "online",
     lastSeen: new Date(),
   });
@@ -38,6 +49,9 @@ export const authenticateUser = async ({ email, password }) => {
 
   if (user.presence === "offline") {
     user.presence = "online";
+  }
+  if (!user.connectCode) {
+    user.connectCode = await generateUniqueConnectCode(User);
   }
   user.lastSeen = new Date();
   await user.save();

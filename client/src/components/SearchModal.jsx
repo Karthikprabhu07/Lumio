@@ -1,21 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, ArrowRight, X, MessageSquare, Users } from "lucide-react";
-import { searchMessagesRequest, searchUsersRequest } from "../services/chatService";
-import { useSocket } from "../context/SocketContext";
+import { UNDECRYPTABLE_FALLBACK } from "../utils/cryptoEngine";
 
 export default function SearchModal({
   isOpen,
   onClose,
   conversations,
+  messagesMap = {},
   onSelectConversation,
-  onStartPrivateChat,
 }) {
-  const { onlineUserIds, hasPresenceSnapshot } = useSocket();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
-  const [discoveredUsers, setDiscoveredUsers] = useState([]);
-  const [matchedMessages, setMatchedMessages] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
@@ -23,47 +18,12 @@ export default function SearchModal({
     setActiveIndex(0);
   }, [isOpen, query, filter]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    let active = true;
-    const trimmed = query.trim();
-
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const shouldSearchUsers = filter === "all" || filter === "people";
-        const shouldSearchMessages =
-          (filter === "all" || filter === "messages") && trimmed.length > 0;
-
-        const [usersRes, msgsRes] = await Promise.all([
-          shouldSearchUsers ? searchUsersRequest(trimmed, 12) : Promise.resolve({ users: [] }),
-          shouldSearchMessages ? searchMessagesRequest(trimmed, 12) : Promise.resolve({ messages: [] }),
-        ]);
-
-        if (!active) return;
-        setDiscoveredUsers(usersRes.users || []);
-        setMatchedMessages(msgsRes.messages || []);
-      } catch {
-        if (!active) return;
-        setDiscoveredUsers([]);
-        setMatchedMessages([]);
-      } finally {
-        if (active) setLoading(false);
-      }
-    }, 180);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [isOpen, query, filter]);
-
   const q = query.trim().toLowerCase();
 
   const matchedConversations = useMemo(
     () =>
       conversations.filter((c) => {
-        if (filter === "people" && c.type !== "private") return false;
+        if (filter === "chats" && c.type !== "private") return false;
         if (filter === "groups" && c.type !== "group") return false;
         if (filter === "messages") return false;
         return !q || c.name.toLowerCase().includes(q) || c.handle.toLowerCase().includes(q);
@@ -71,38 +31,50 @@ export default function SearchModal({
     [conversations, filter, q]
   );
 
-  const existingDirectUserIds = useMemo(
-    () =>
-      new Set(
-        conversations
-          .filter((c) => c.type === "private" && c.otherUserId)
-          .map((c) => c.otherUserId)
-      ),
-    [conversations]
-  );
+  const visibleMessages = useMemo(() => {
+    if (!q || (filter !== "all" && filter !== "messages")) return [];
 
-  const newPeopleResults = useMemo(
-    () =>
-      filter === "groups" || filter === "messages"
-        ? []
-        : discoveredUsers.filter((u) => !existingDirectUserIds.has(u.id)),
-    [filter, discoveredUsers, existingDirectUserIds]
-  );
+    const convNameById = new Map(conversations.map((c) => [c.id, c.name]));
+    const matches = [];
 
-  const visibleMessages = useMemo(() => matchedMessages.slice(0, 6), [matchedMessages]);
+    for (const [convId, msgs] of Object.entries(messagesMap || {})) {
+      if (!Array.isArray(msgs)) continue;
+      const convName = convNameById.get(convId) || "Chat";
+      for (const m of msgs) {
+        if (!m) continue;
+        const text =
+          m.content && m.content !== UNDECRYPTABLE_FALLBACK ? m.content : "";
+        const fileName = m.attachment?.name || "";
+        if (
+          text.toLowerCase().includes(q) ||
+          fileName.toLowerCase().includes(q)
+        ) {
+          matches.push({
+            ...m,
+            convId,
+            convName,
+          });
+        }
+      }
+    }
+
+    matches.sort(
+      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+    );
+    return matches.slice(0, 8);
+  }, [messagesMap, conversations, filter, q]);
 
   const flatActions = useMemo(
     () => [
       ...matchedConversations.map((c) => ({ kind: "conv", item: c })),
-      ...newPeopleResults.map((u) => ({ kind: "person", item: u })),
       ...visibleMessages.map((m) => ({ kind: "message", item: m })),
     ],
-    [matchedConversations, newPeopleResults, visibleMessages]
+    [matchedConversations, visibleMessages]
   );
 
   useEffect(() => {
     if (!isOpen) return;
-    const onKeyDown = async (e) => {
+    const onKeyDown = (e) => {
       if (e.key === "Escape") {
         onClose();
         return;
@@ -119,9 +91,6 @@ export default function SearchModal({
         if (selected.kind === "conv") {
           onSelectConversation(selected.item.id);
           onClose();
-        } else if (selected.kind === "person") {
-          await onStartPrivateChat?.(selected.item.id);
-          onClose();
         } else if (selected.kind === "message") {
           onSelectConversation(selected.item.convId);
           onClose();
@@ -130,7 +99,7 @@ export default function SearchModal({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, flatActions, activeIndex, onClose, onSelectConversation, onStartPrivateChat]);
+  }, [isOpen, flatActions, activeIndex, onClose, onSelectConversation]);
 
   if (!isOpen) return null;
 
@@ -140,7 +109,10 @@ export default function SearchModal({
     const parts = String(text).split(new RegExp(`(${escaped})`, "gi"));
     return parts.map((part, i) =>
       part.toLowerCase() === q ? (
-        <span key={i} className="text-[var(--text-primary)] underline decoration-[var(--text-secondary)] font-semibold">
+        <span
+          key={i}
+          className="text-[var(--text-primary)] underline decoration-[var(--text-secondary)] font-semibold"
+        >
           {part}
         </span>
       ) : (
@@ -160,7 +132,7 @@ export default function SearchModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Search chats, people, or messages"
+        aria-label="Search existing chats and messages"
         className="w-full max-w-xl quartz-panel quartz-chamfer rounded-xl overflow-hidden animate-msg-in"
         onClick={(e) => e.stopPropagation()}
       >
@@ -172,7 +144,7 @@ export default function SearchModal({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search chats, people, or messages..."
+            placeholder="Search your chats and messages..."
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
@@ -194,7 +166,7 @@ export default function SearchModal({
 
         {/* Filter Bar */}
         <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[var(--bevel-bottom)] bg-[var(--elevated)]/55">
-          {["all", "people", "groups", "messages"].map((tab) => (
+          {["all", "chats", "groups", "messages"].map((tab) => (
             <button
               key={tab}
               type="button"
@@ -263,63 +235,6 @@ export default function SearchModal({
             </div>
           )}
 
-          {newPeopleResults.length > 0 && (
-            <div className="p-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 mb-1.5">
-                People
-              </p>
-              <div className="space-y-1">
-                {newPeopleResults.map((person) => {
-                  const idx = runningIdx++;
-                  const isActive = idx === activeIndex;
-                  const online = hasPresenceSnapshot
-                    ? onlineUserIds.has(person.id)
-                    : person.presence === "online";
-                  return (
-                    <button
-                      key={person.id}
-                      type="button"
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={async () => {
-                        await onStartPrivateChat?.(person.id);
-                        onClose();
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left border transition cursor-pointer group ${
-                        isActive
-                          ? "quartz-facet bg-[var(--hover-surface)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)]"
-                          : "border-transparent hover:bg-[var(--hover-surface)]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`relative w-8 h-8 rounded-full bg-[var(--elevated)] border flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)] shrink-0 ${
-                            online ? "border-[var(--status-online)]" : "border-[var(--bevel-top)]"
-                          }`}
-                        >
-                          {person.initials}
-                          {online && (
-                            <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--status-online)] border border-[var(--panel-solid)]" />
-                          )}
-                        </div>
-                        <div className="truncate">
-                          <p className="text-sm font-medium text-[var(--text-primary)] truncate">
-                            {highlightMatch(person.name)}
-                          </p>
-                          <p className="font-mono text-[10px] text-[var(--text-secondary)] uppercase">
-                            {highlightMatch(person.handle)}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="flex items-center gap-1 font-mono text-[10px] text-[var(--text-primary)] uppercase">
-                        New Chat <ArrowRight className="w-3 h-3" />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {visibleMessages.length > 0 && (
             <div className="p-2.5">
               <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 mb-1.5">
@@ -370,7 +285,7 @@ export default function SearchModal({
 
           {!hasAnyResults && (
             <p className="p-10 text-center text-xs font-mono uppercase text-[var(--text-secondary)]">
-              {loading ? "Searching..." : "No matching results"}
+              No matching chats or loaded messages
             </p>
           )}
         </div>

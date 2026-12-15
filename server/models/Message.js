@@ -30,9 +30,16 @@ const messageSchema = new mongoose.Schema(
     },
     content: {
       type: String,
-      trim: true,
-      maxlength: [4000, "Message cannot exceed 4000 characters"],
+      maxlength: [8000, "Message payload cannot exceed 8000 characters"],
       default: "",
+    },
+    isEncrypted: {
+      type: Boolean,
+      default: false,
+    },
+    iv: {
+      type: String,
+      default: null,
     },
     type: {
       type: String,
@@ -89,10 +96,14 @@ const messageSchema = new mongoose.Schema(
 );
 
 messageSchema.pre("validate", function validateContentOrAttachment() {
-  const hasContent = typeof this.content === "string" && this.content.trim().length > 0;
+  const rawContent = typeof this.content === "string" ? this.content : "";
+  const hasContent = this.isEncrypted ? rawContent.length > 0 : rawContent.trim().length > 0;
   const hasAttachment = Boolean(this.attachment && (this.attachment.url || this.attachment.name));
   if (!this.deleted && !hasContent && !hasAttachment) {
     this.invalidate("content", "Message must contain text or an attachment");
+  }
+  if (!this.deleted && this.isEncrypted && (!this.iv || typeof this.iv !== "string")) {
+    this.invalidate("iv", "Encrypted messages require an initialization vector");
   }
 });
 

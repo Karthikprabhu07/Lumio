@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Upload, LogOut, Check, Shield, Loader2, Volume2 } from "lucide-react";
+import { Upload, LogOut, Check, Shield, Loader2, Volume2, Copy, RefreshCw, Lock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { isSoundEnabled, playIncomingChime, setSoundEnabled } from "../utils/soundEngine";
+import { hasLocalE2EEKeys } from "../utils/cryptoEngine";
 
-const SECTIONS = ["Profile", "Appearance", "Notifications", "Privacy & Security", "Account"];
+const SECTIONS = ["Profile", "Appearance", "Notifications", "Privacy & Connect Code", "Account"];
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export default function SettingsPage({ currentUser }) {
-  const { user, updateProfile, uploadAvatar, logout } = useAuth();
+  const { user, updateProfile, uploadAvatar, regenerateConnectCode, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const activeUser = user || currentUser;
@@ -29,6 +30,8 @@ export default function SettingsPage({ currentUser }) {
   });
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [regeneratingCode, setRegeneratingCode] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState("");
 
@@ -116,6 +119,33 @@ export default function SettingsPage({ currentUser }) {
       setUploadingAvatar(false);
     }
   };
+
+  const handleCopyConnectCode = async () => {
+    if (!activeUser?.connectCode) return;
+    try {
+      await navigator.clipboard.writeText(activeUser.connectCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
+
+  const handleRegenerateCode = async () => {
+    setError("");
+    setRegeneratingCode(true);
+    try {
+      await regenerateConnectCode();
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 2500);
+    } catch (err) {
+      setError(err.message || "Failed to regenerate connect code");
+    } finally {
+      setRegeneratingCode(false);
+    }
+  };
+
+  const e2eeActive = hasLocalE2EEKeys(activeUser?.id);
 
   return (
     <div className="flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col md:flex-row h-full overflow-hidden transition-colors duration-200">
@@ -383,7 +413,34 @@ export default function SettingsPage({ currentUser }) {
                 },
               ].map(({ key, label, sub }) => {
                 const enabled = toggles[key];
-                return (
+                const handleCopyConnectCode = async () => {
+    if (!activeUser?.connectCode) return;
+    try {
+      await navigator.clipboard.writeText(activeUser.connectCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
+
+  const handleRegenerateCode = async () => {
+    setError("");
+    setRegeneratingCode(true);
+    try {
+      await regenerateConnectCode();
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 2500);
+    } catch (err) {
+      setError(err.message || "Failed to regenerate connect code");
+    } finally {
+      setRegeneratingCode(false);
+    }
+  };
+
+  const e2eeActive = hasLocalE2EEKeys(activeUser?.id);
+
+  return (
                   <div
                     key={key}
                     className="px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap"
@@ -430,21 +487,78 @@ export default function SettingsPage({ currentUser }) {
             </div>
           </section>
 
-          {/* Privacy & Security + Account */}
+          {/* Privacy & Connect Code */}
           <section
-            id="settings-sec-privacy-security"
-            className="p-4 rounded-xl bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center gap-3"
+            id="settings-sec-privacy-connect-code"
+            className="p-5 rounded-xl bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] space-y-4"
           >
-            <div className="w-9 h-9 rounded-lg bg-[var(--panel-solid)] border border-[var(--bevel-top)] text-[var(--text-primary)] flex items-center justify-center shrink-0">
-              <Shield className="w-4 h-4" />
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[var(--panel-solid)] border border-[var(--bevel-top)] text-[var(--text-primary)] flex items-center justify-center shrink-0">
+                  <Shield className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                    Privacy &amp; Connect Code
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    Invite-only messaging with device ECDH P-256 + AES-GCM keys.
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-mono text-[10px] uppercase tracking-wider ${
+                  e2eeActive
+                    ? "border-[var(--status-online)]/40 bg-[var(--status-online)]/10 text-[var(--status-online)]"
+                    : "border-[var(--bevel-top)] bg-[var(--panel-solid)] text-[var(--text-secondary)]"
+                }`}
+              >
+                <Lock className="w-3 h-3" />
+                <span>{e2eeActive ? "Active on this device" : "Key pending"}</span>
+              </span>
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
-                Standard Secure Session
-              </p>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Authenticated via verified JWT tokens and bcrypt-hashed credentials.
-              </p>
+
+            <div className="p-3.5 rounded-lg bg-[var(--panel-solid)] border border-[var(--bevel-bottom)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  Your Connect Code
+                </p>
+                <p className="font-mono text-base font-semibold tracking-widest text-[var(--text-primary)] mt-1 truncate">
+                  {activeUser?.connectCode || "—"}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCopyConnectCode}
+                  disabled={!activeUser?.connectCode}
+                  className="px-3 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] disabled:opacity-45 text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  {copiedCode ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--status-online)]" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRegenerateCode}
+                  disabled={regeneratingCode}
+                  className="px-3 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] disabled:opacity-45 text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-[var(--text-secondary)] ${regeneratingCode ? "animate-spin" : ""}`} />
+                  <span>{regeneratingCode ? "Regenerating..." : "Regenerate Code"}</span>
+                </button>
+              </div>
             </div>
           </section>
 

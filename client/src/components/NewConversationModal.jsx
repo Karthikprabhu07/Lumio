@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { X, Search, ArrowRight, Check, Users } from "lucide-react";
-import { searchUsersRequest } from "../services/chatService";
+import { X, Search, ArrowRight, Check, Users, Copy, KeyRound, Lock } from "lucide-react";
+import { connectByCodeRequest, searchUsersRequest } from "../services/chatService";
+import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
 
 export default function NewConversationModal({
@@ -10,8 +11,12 @@ export default function NewConversationModal({
   onStartPrivateChat,
   onCreateGroup,
 }) {
+  const { user } = useAuth();
   const { onlineUserIds, hasPresenceSnapshot } = useSocket();
   const [tab, setTab] = useState(initialTab);
+  const [connectCodeInput, setConnectCodeInput] = useState("");
+  const [copiedOwnCode, setCopiedOwnCode] = useState(false);
+
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -25,6 +30,8 @@ export default function NewConversationModal({
     if (!isOpen) return;
     setTab(initialTab);
     setError("");
+    setConnectCodeInput("");
+    setCopiedOwnCode(false);
     setQuery("");
     setGroupName("");
     setGroupDescription("");
@@ -41,7 +48,7 @@ export default function NewConversationModal({
   }, [isOpen, onClose]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || tab !== "group") return;
     let active = true;
     const timer = setTimeout(async () => {
       setLoadingUsers(true);
@@ -49,7 +56,7 @@ export default function NewConversationModal({
         const data = await searchUsersRequest(query.trim(), 25);
         if (active) setUsers(data.users || []);
       } catch (err) {
-        if (active) setError(err.message || "Failed to search users");
+        if (active) setError(err.message || "Failed to load connected contacts");
       } finally {
         if (active) setLoadingUsers(false);
       }
@@ -59,28 +66,51 @@ export default function NewConversationModal({
       active = false;
       clearTimeout(timer);
     };
-  }, [isOpen, query]);
+  }, [isOpen, tab, query]);
 
   if (!isOpen) return null;
 
   const isSelected = (userId) => selectedMembers.some((m) => m.id === userId);
 
-  const toggleMember = (user) => {
+  const toggleMember = (member) => {
     setSelectedMembers((prev) =>
-      prev.some((m) => m.id === user.id)
-        ? prev.filter((m) => m.id !== user.id)
-        : [...prev, user]
+      prev.some((m) => m.id === member.id)
+        ? prev.filter((m) => m.id !== member.id)
+        : [...prev, member]
     );
   };
 
-  const handleSelectDirectUser = async (user) => {
+  const handleCopyOwnCode = async () => {
+    if (!user?.connectCode) return;
+    try {
+      await navigator.clipboard.writeText(user.connectCode);
+      setCopiedOwnCode(true);
+      setTimeout(() => setCopiedOwnCode(false), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  const handleConnectByCode = async (e) => {
+    e.preventDefault();
+    const cleaned = connectCodeInput.trim().toUpperCase();
+    if (!cleaned) {
+      setError("Please enter a connect code (e.g., LM-XXXX-XXXX)");
+      return;
+    }
+
     setError("");
     setSubmitting(true);
     try {
-      await onStartPrivateChat(user.id);
+      const data = await connectByCodeRequest(cleaned);
+      const targetId = data?.user?.id || data?.user?._id;
+      if (!targetId) {
+        throw new Error("Matched user profile is incomplete");
+      }
+      await onStartPrivateChat(targetId);
       onClose();
     } catch (err) {
-      setError(err.message || "Could not start chat");
+      setError(err.message || "Could not connect with that code");
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +179,7 @@ export default function NewConversationModal({
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              Direct Chat
+              Connect by Code
             </button>
             <button
               type="button"
@@ -177,14 +207,78 @@ export default function NewConversationModal({
           </div>
         )}
 
-        <form onSubmit={handleCreateGroup} className="p-4 space-y-4">
-          {tab === "group" && (
+        {tab === "direct" ? (
+          <form onSubmit={handleConnectByCode} className="p-4 space-y-4">
+            <div>
+              <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                Enter Connect Code
+              </label>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 flex items-center gap-2.5 h-10 px-3.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] focus-within:border-[var(--text-secondary)] transition">
+                  <KeyRound className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                  <input
+                    autoFocus
+                    type="text"
+                    value={connectCodeInput}
+                    onChange={(e) => setConnectCodeInput(e.target.value.toUpperCase())}
+                    placeholder="LM-XXXX-XXXX"
+                    maxLength={14}
+                    className="w-full bg-transparent font-mono text-sm uppercase tracking-wider text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting || !connectCodeInput.trim()}
+                  className="h-10 px-4 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] disabled:opacity-45 text-[var(--action-ink)] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                >
+                  <span>{submitting ? "Connecting..." : "Connect"}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                <Lock className="w-3 h-3 text-[var(--status-online)] shrink-0" />
+                <span>Private invite codes only. Direct chats are end-to-end encrypted.</span>
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  Your Connect Code
+                </p>
+                <p className="font-mono text-sm font-semibold tracking-widest text-[var(--text-primary)] mt-1 truncate">
+                  {user?.connectCode || "—"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyOwnCode}
+                disabled={!user?.connectCode}
+                className="px-3 py-1.5 rounded-lg bg-[var(--panel-solid)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] disabled:opacity-40 text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
+              >
+                {copiedOwnCode ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[var(--status-online)]" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleCreateGroup} className="p-4 space-y-4">
             <div className="space-y-3">
               <div>
                 <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
                   Group Name
                 </label>
                 <input
+                  autoFocus
                   type="text"
                   required
                   minLength={2}
@@ -229,78 +323,71 @@ export default function NewConversationModal({
                 </div>
               )}
             </div>
-          )}
 
-          <div>
-            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-              {tab === "group" ? "Add Members" : "Find People"}
-            </label>
-            <div className="flex items-center gap-2.5 h-10 px-3.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] focus-within:border-[var(--text-secondary)] transition">
-              <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
-              <input
-                autoFocus={tab === "direct"}
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name, @username, or email..."
-                className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
-              />
+            <div>
+              <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                Add Connected Contacts
+              </label>
+              <div className="flex items-center gap-2.5 h-10 px-3.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] focus-within:border-[var(--text-secondary)] transition">
+                <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Filter connected people..."
+                  className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="max-h-60 overflow-y-auto divide-y divide-[var(--bevel-bottom)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] rounded-lg bg-[var(--elevated)]/65">
-            {loadingUsers ? (
-              <p className="p-6 text-center font-mono text-[11px] uppercase text-[var(--text-secondary)]">
-                Searching people...
-              </p>
-            ) : users.length === 0 ? (
-              <p className="p-6 text-center font-mono text-[11px] uppercase text-[var(--text-secondary)]">
-                No matching users found
-              </p>
-            ) : (
-              users.map((u) => {
-                const checked = isSelected(u.id);
-                const isOnline = hasPresenceSnapshot
-                  ? onlineUserIds.has(u.id)
-                  : u.presence === "online";
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    disabled={submitting}
-                    onClick={() =>
-                      tab === "direct" ? handleSelectDirectUser(u) : toggleMember(u)
-                    }
-                    className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
-                      checked ? "quartz-facet bg-[var(--hover-surface)]" : "hover:bg-[var(--hover-surface)]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`relative w-9 h-9 rounded-full bg-[var(--panel-solid)] border flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)] shrink-0 ${
-                          isOnline ? "border-[var(--status-online)]" : "border-[var(--bevel-top)]"
-                        }`}
-                      >
-                        {u.initials}
-                        {isOnline && (
-                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] border-2 border-[var(--panel-solid)]" />
-                        )}
+            <div className="max-h-52 overflow-y-auto divide-y divide-[var(--bevel-bottom)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] rounded-lg bg-[var(--elevated)]/65">
+              {loadingUsers ? (
+                <p className="p-6 text-center font-mono text-[11px] uppercase text-[var(--text-secondary)]">
+                  Loading contacts...
+                </p>
+              ) : users.length === 0 ? (
+                <p className="p-6 text-center font-mono text-[11px] text-[var(--text-secondary)]">
+                  Connect with people using a Connect Code first to add them to a group.
+                </p>
+              ) : (
+                users.map((u) => {
+                  const checked = isSelected(u.id);
+                  const isOnline = hasPresenceSnapshot
+                    ? onlineUserIds.has(u.id)
+                    : u.presence === "online";
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => toggleMember(u)}
+                      className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
+                        checked
+                          ? "quartz-facet bg-[var(--hover-surface)]"
+                          : "hover:bg-[var(--hover-surface)]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`relative w-9 h-9 rounded-full bg-[var(--panel-solid)] border flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)] shrink-0 ${
+                            isOnline ? "border-[var(--status-online)]" : "border-[var(--bevel-top)]"
+                          }`}
+                        >
+                          {u.initials}
+                          {isOnline && (
+                            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] border-2 border-[var(--panel-solid)]" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                            {u.name}
+                          </p>
+                          <p className="font-mono text-[10px] uppercase text-[var(--text-secondary)] truncate">
+                            {u.handle}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[var(--text-primary)] truncate">
-                          {u.name}
-                        </p>
-                        <p className="font-mono text-[10px] uppercase text-[var(--text-secondary)] truncate">
-                          {u.handle}
-                        </p>
-                      </div>
-                    </div>
 
-                    {tab === "direct" ? (
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-[var(--text-primary)]">
-                        Chat <ArrowRight className="w-3 h-3" />
-                      </span>
-                    ) : (
                       <span
                         className={`w-5 h-5 rounded border flex items-center justify-center transition ${
                           checked
@@ -310,14 +397,12 @@ export default function NewConversationModal({
                       >
                         {checked && <Check className="w-3.5 h-3.5" />}
                       </span>
-                    )}
-                  </button>
-                );
-              })
-            )}
-          </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
 
-          {tab === "group" && (
             <button
               type="submit"
               disabled={submitting || !groupName.trim()}
@@ -326,8 +411,8 @@ export default function NewConversationModal({
               <Users className="w-3.5 h-3.5" />
               <span>{submitting ? "Creating Group..." : "Create Group"}</span>
             </button>
-          )}
-        </form>
+          </form>
+        )}
       </div>
     </div>
   );

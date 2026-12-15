@@ -8,10 +8,10 @@ import {
   X,
   MessageSquare,
   ExternalLink,
+  Lock,
 } from "lucide-react";
 import MessageBubble from "./MessageBubble";
 import MessageComposer from "./MessageComposer";
-import { getMessagesRequest } from "../services/chatService";
 
 function formatTimelineDatePill(messages) {
   const reference = messages?.[0]?.createdAt ? new Date(messages[0].createdAt) : new Date();
@@ -76,7 +76,6 @@ export default function ChatWindow({
   const [searchBarOpen, setSearchBarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState(null);
-  const [searching, setSearching] = useState(false);
   const [lightboxImage, setLightboxImage] = useState(null);
 
   const bottomAnchorRef = useRef(null);
@@ -101,30 +100,19 @@ export default function ChatWindow({
 
   useEffect(() => {
     if (!searchBarOpen || !conversation?.id) return;
-    const trimmed = searchQuery.trim();
+    const trimmed = searchQuery.trim().toLowerCase();
     if (!trimmed) {
       setSearchResults(null);
       return;
     }
 
-    let active = true;
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const data = await getMessagesRequest(conversation.id, { q: trimmed, limit: 50 });
-        if (active) setSearchResults(data.messages || []);
-      } catch {
-        if (active) setSearchResults([]);
-      } finally {
-        if (active) setSearching(false);
-      }
-    }, 200);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [searchBarOpen, searchQuery, conversation?.id]);
+    const filtered = (messages || []).filter((m) => {
+      const text = (m.content || "").toLowerCase();
+      const fileName = (m.attachment?.name || "").toLowerCase();
+      return text.includes(trimmed) || fileName.includes(trimmed);
+    });
+    setSearchResults(filtered);
+  }, [searchBarOpen, searchQuery, conversation?.id, messages]);
 
   useEffect(() => {
     if (!messages?.length || searchResults !== null) return;
@@ -216,18 +204,25 @@ export default function ChatWindow({
               >
                 {conversation.name}
               </h2>
-              <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mt-0.5">
+              <div className="flex items-center gap-1.5 flex-wrap font-mono text-[10px] tracking-wider text-[var(--text-secondary)] mt-0.5">
                 {!isGroup && conversation.online && (
                   <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-online)]" />
                 )}
-                <span>
+                <span className="uppercase">
                   {isGroup
                     ? `${memberCount} ${memberCount === 1 ? "member" : "members"}`
                     : conversation.online
                       ? "Online"
                       : "Offline"}
                 </span>
-              </p>
+                {!isGroup && conversation.otherUserPublicKey && (
+                  <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                    <span aria-hidden="true">•</span>
+                    <Lock className="w-2.5 h-2.5 text-[var(--status-online)] shrink-0" />
+                    <span>End-to-end encrypted</span>
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -289,7 +284,7 @@ export default function ChatWindow({
             />
             {searchResults !== null && (
               <span className="font-mono text-[10px] uppercase text-[var(--text-secondary)] shrink-0">
-                {searching ? "Searching..." : `${searchResults.length} found`}
+                {searchResults.length} found
               </span>
             )}
             <button
@@ -331,7 +326,7 @@ export default function ChatWindow({
             </div>
           )}
 
-          {isLoadingMessages || searching ? (
+          {isLoadingMessages ? (
             <MessageSkeletonStream />
           ) : displayedMessages.length === 0 ? (
             <div className="min-h-[240px] flex flex-col items-center justify-center text-center py-10">

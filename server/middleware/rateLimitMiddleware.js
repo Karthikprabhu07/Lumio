@@ -21,3 +21,14 @@ export const authLimiter = rateLimit({
     message: "Too many authentication attempts. Please try again in 15 minutes.",
   },
 });
+
+export const connectCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many connect code attempts. Please try again in 15 minutes.",
+  },
+});

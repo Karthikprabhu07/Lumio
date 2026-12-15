@@ -46,6 +46,8 @@ export const formatMessage = (
     replyTo = {
       id: replySource._id?.toString(),
       senderName: replySender,
+      isEncrypted: Boolean(replySource.isEncrypted && !replySource.deleted),
+      iv: replySource.deleted ? null : replySource.iv || null,
       content: replySource.deleted
         ? "Message deleted"
         : replySource.content || replySource.attachment?.name || "Attachment",
@@ -62,6 +64,8 @@ export const formatMessage = (
     senderName,
     senderInitials: getInitials(senderName),
     content: msg.content || "",
+    isEncrypted: Boolean(msg.isEncrypted),
+    iv: msg.iv || null,
     type: msg.type || "text",
     timestamp: formatShortTime(msg.createdAt),
     createdAt: msg.createdAt,
@@ -104,6 +108,7 @@ export const formatConversation = (
       bio: obj.bio || "",
       email: obj.email || "",
       avatar: obj.avatar || { url: "", publicId: "" },
+      publicKey: obj.publicKey || null,
     };
   });
 
@@ -118,15 +123,28 @@ export const formatConversation = (
   }
 
   let lastMessageText = "No messages yet";
+  let lastMessageMeta = null;
   if (conv.lastMessage && typeof conv.lastMessage === "object" && !conv.lastMessage.deleted) {
     const lm = conv.lastMessage;
-    const lmText = lm.content || (lm.attachment?.name ? `Shared ${lm.attachment.name}` : "");
+    const isLastEncrypted = Boolean(lm.isEncrypted);
+    const lmText = isLastEncrypted
+      ? "Encrypted message"
+      : lm.content || (lm.attachment?.name ? `Shared ${lm.attachment.name}` : "");
     if (conv.type === "group" && lm.sender && typeof lm.sender === "object") {
       const firstName = (lm.sender.name || "Member").split(" ")[0];
       lastMessageText = `${firstName}: ${lmText}`;
     } else {
       lastMessageText = lmText || "No messages yet";
     }
+
+    lastMessageMeta = {
+      content: lm.content || "",
+      isEncrypted: isLastEncrypted,
+      iv: lm.iv || null,
+      senderId: lm.sender?._id?.toString() || lm.sender?.toString() || null,
+      senderName: lm.sender?.name || "",
+      attachmentName: lm.attachment?.name || "",
+    };
   } else if (conv.type === "group") {
     lastMessageText = "Group created";
   }
@@ -143,7 +161,9 @@ export const formatConversation = (
       presence: otherUser?.presence || "offline",
       bio: otherUser?.bio || "",
       otherUserId: otherUser?.id || null,
+      otherUserPublicKey: otherUser?.publicKey || null,
       lastMessage: lastMessageText,
+      lastMessageMeta,
       timestamp: formatShortTime(conv.lastMessageAt || conv.updatedAt || conv.createdAt),
       lastMessageAt: conv.lastMessageAt || conv.updatedAt || conv.createdAt,
       unread,
@@ -173,6 +193,7 @@ export const formatConversation = (
     createdBy: conv.createdBy?.toString() || null,
     isCurrentUserAdmin: adminIds.has(meId),
     lastMessage: lastMessageText,
+    lastMessageMeta,
     timestamp: formatShortTime(conv.lastMessageAt || conv.updatedAt || conv.createdAt),
     lastMessageAt: conv.lastMessageAt || conv.updatedAt || conv.createdAt,
     unread,

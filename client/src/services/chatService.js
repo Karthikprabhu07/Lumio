@@ -7,6 +7,23 @@ export const searchUsersRequest = (query = "", limit = 20) => {
   return apiRequest(`/users/search?${params.toString()}`);
 };
 
+export const connectByCodeRequest = (code) =>
+  apiRequest("/users/connect-by-code", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+
+export const regenerateConnectCodeRequest = () =>
+  apiRequest("/users/regenerate-code", {
+    method: "POST",
+  });
+
+export const savePublicKeyRequest = (publicKey) =>
+  apiRequest("/users/public-key", {
+    method: "PUT",
+    body: JSON.stringify({ publicKey }),
+  });
+
 export const getConversationsRequest = () => apiRequest("/conversations");
 
 export const getConversationDetailsRequest = (conversationId) =>
@@ -72,7 +89,7 @@ export const getMessagesRequest = (conversationId, { limit = 50, before, q } = {
 
 export const sendMessageRequest = (
   conversationId,
-  { content, replyToId = null, clientTempId = null },
+  { content, replyToId = null, clientTempId = null, isEncrypted = false, iv = null },
   options = {}
 ) =>
   apiRequest(`/messages/${conversationId}`, {
@@ -81,6 +98,7 @@ export const sendMessageRequest = (
       content,
       replyToId,
       ...(clientTempId && { clientTempId }),
+      ...(isEncrypted && { isEncrypted: true, iv }),
     }),
     ...options,
   });
@@ -100,11 +118,20 @@ export const uploadAttachmentRequest = (
   });
 };
 
-export const editMessageRequest = (messageId, content) =>
-  apiRequest(`/messages/${messageId}`, {
+export const editMessageRequest = (messageId, payload) => {
+  const body =
+    typeof payload === "string"
+      ? { content: payload }
+      : {
+          content: payload.content,
+          ...(payload.isEncrypted && { isEncrypted: true, iv: payload.iv }),
+        };
+
+  return apiRequest(`/messages/${messageId}`, {
     method: "PATCH",
-    body: JSON.stringify({ content }),
+    body: JSON.stringify(body),
   });
+};
 
 export const deleteMessageRequest = (messageId) =>
   apiRequest(`/messages/${messageId}`, {

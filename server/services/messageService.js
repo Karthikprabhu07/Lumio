@@ -14,7 +14,7 @@ const POPULATE_MESSAGE = [
   { path: "sender", select: "name username avatar presence" },
   {
     path: "replyTo",
-    select: "content deleted attachment sender",
+    select: "content deleted attachment sender isEncrypted iv",
     populate: { path: "sender", select: "name username" },
   },
 ];
@@ -84,7 +84,14 @@ export const getConversationMessages = async (
 export const createPersistedMessage = async (
   conversationId,
   senderUser,
-  { content = "", replyToId = null, attachment = null, clientTempId = null }
+  {
+    content = "",
+    replyToId = null,
+    attachment = null,
+    clientTempId = null,
+    isEncrypted = false,
+    iv = null,
+  }
 ) => {
   const isUserObj = senderUser && typeof senderUser === "object";
   const senderId = isUserObj ? senderUser.id.toString() : senderUser.toString();
@@ -105,7 +112,7 @@ export const createPersistedMessage = async (
           conversation: conversationId,
           deleted: { $ne: true },
         })
-          .select("content deleted attachment sender")
+          .select("content deleted attachment sender isEncrypted iv")
           .populate("sender", "name")
           .lean()
       : Promise.resolve(null),
@@ -122,7 +129,19 @@ export const createPersistedMessage = async (
     throw new AppError("Referenced reply message was not found", 404);
   }
 
-  const trimmedContent = typeof content === "string" ? content.trim() : "";
+  const encryptedFlag = Boolean(isEncrypted);
+  const safeIv =
+    encryptedFlag && typeof iv === "string" && iv.trim().length > 0
+      ? iv.trim()
+      : null;
+  const storedContent = encryptedFlag
+    ? typeof content === "string"
+      ? content
+      : ""
+    : typeof content === "string"
+      ? content.trim()
+      : "";
+
   const messageType =
     attachment?.type === "image"
       ? "image"
@@ -133,7 +152,9 @@ export const createPersistedMessage = async (
   const created = await Message.create({
     conversation: conv._id,
     sender: senderId,
-    content: trimmedContent,
+    content: storedContent,
+    isEncrypted: encryptedFlag,
+    iv: safeIv,
     type: messageType,
     replyTo: replyTarget ? replyTarget._id : null,
     ...(attachment && { attachment }),
@@ -188,9 +209,10 @@ export const createPersistedMessage = async (
         ? (() => {
             const senderName = senderProfile.name || "New message";
             const isGroup = conv.type === "group";
-            const previewBody =
-              trimmedContent ||
-              (attachment?.name ? `Shared ${attachment.name}` : "New attachment");
+            const previewBody = encryptedFlag
+              ? "New encrypted message"
+              : storedContent ||
+                (attachment?.name ? `Shared ${attachment.name}` : "New attachment");
 
             return Notification.insertMany(
               otherRecipients.map((recipientId) => ({
@@ -245,7 +267,7 @@ export const createMessage = async (
   return persisted.message;
 };
 
-export const updateMessage = async (messageId, currentUserId, content) => {
+export const updateMessage = async (messageId, currentUserId, payload) => {
   if (!isValidObjectId(messageId)) {
     throw new AppError("Invalid message ID", 400);
   }
@@ -261,7 +283,17 @@ export const updateMessage = async (messageId, currentUserId, content) => {
 
   const conv = await assertConversationMember(msg.conversation.toString(), currentUserId);
 
-  msg.content = content.trim();
+  const isObj = payload && typeof payload === "object";
+  const rawContent = isObj ? payload.content : payload;
+  const encryptedFlag = isObj ? Boolean(payload.isEncrypted) : false;
+  const safeIv =
+    encryptedFlag && typeof payload?.iv === "string" && payload.iv.trim()
+      ? payload.iv.trim()
+      : null;
+
+  msg.content = encryptedFlag ? String(rawContent || "") : String(rawContent || "").trim();
+  msg.isEncrypted = encryptedFlag;
+  msg.iv = safeIv;
   msg.edited = true;
   msg.editedAt = new Date();
   await msg.save();
@@ -312,9 +344,10 @@ export const deleteMessage = async (messageId, currentUserId) => {
     await conv.save();
 
     if (previousMessage) {
-      const text =
-        previousMessage.content ||
-        (previousMessage.attachment?.name ? `Shared ${previousMessage.attachment.name}` : "");
+      const text = previousMessage.isEncrypted
+        ? "Encrypted message"
+        : previousMessage.content ||
+          (previousMessage.attachment?.name ? `Shared ${previousMessage.attachment.name}` : "");
       lastMessagePreview =
         conv.type === "group" && previousMessage.sender?.name
           ? `${previousMessage.sender.name.split(" ")[0]}: ${text}`

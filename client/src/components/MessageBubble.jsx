@@ -11,7 +11,9 @@ import {
   Pencil,
   Trash2,
   Maximize2,
+  Lock,
 } from "lucide-react";
+import { UNDECRYPTABLE_FALLBACK } from "../utils/cryptoEngine";
 
 function getFileExtension(filename = "") {
   const parts = String(filename).split(".");
@@ -272,8 +274,17 @@ export default function MessageBubble({
 
             {/* Message Text Body */}
             {message.content && (
-              <p className="text-sm leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
-                {message.content}
+              <p
+                className={`text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                  message.content === UNDECRYPTABLE_FALLBACK
+                    ? "italic text-[var(--text-muted)] flex items-center gap-1.5"
+                    : "text-[var(--text-primary)]"
+                }`}
+              >
+                {message.content === UNDECRYPTABLE_FALLBACK && (
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{message.content}</span>
               </p>
             )}
 
@@ -293,6 +304,15 @@ export default function MessageBubble({
 
             {/* Footer Timestamp + Status Ticks */}
             <div className="mt-1 flex items-center justify-end gap-1.5">
+              {message.isEncrypted && (
+                <span
+                  title="End-to-end encrypted"
+                  aria-label="End-to-end encrypted"
+                  className="inline-flex text-[var(--text-muted)]"
+                >
+                  <Lock className="w-2.5 h-2.5" />
+                </span>
+              )}
               {message.edited && (
                 <span className="font-mono text-[10px] text-[var(--text-muted)]">
                   (edited)

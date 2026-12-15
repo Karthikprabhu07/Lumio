@@ -224,14 +224,30 @@ export const validateAdminUpdate = (req, _res, next) => {
 };
 
 export const validateMessageBody = (req, _res, next) => {
-  const { content, replyToId, clientTempId } = req.body || {};
+  const { content, replyToId, clientTempId, isEncrypted = false, iv = null } = req.body || {};
 
-  if (typeof content !== "string" || content.trim().length === 0) {
-    return next(new AppError("Message content cannot be empty", 400));
+  const encryptedFlag = Boolean(isEncrypted);
+  if (typeof content !== "string") {
+    return next(new AppError("Message content must be a string", 400));
   }
 
-  if (content.trim().length > 4000) {
-    return next(new AppError("Message cannot exceed 4000 characters", 400));
+  if (encryptedFlag) {
+    if (content.length === 0) {
+      return next(new AppError("Encrypted message content cannot be empty", 400));
+    }
+    if (content.length > 8000) {
+      return next(new AppError("Encrypted message payload exceeds maximum size", 400));
+    }
+    if (typeof iv !== "string" || iv.trim().length === 0 || iv.trim().length > 128) {
+      return next(new AppError("Valid initialization vector (iv) is required", 400));
+    }
+  } else {
+    if (content.trim().length === 0) {
+      return next(new AppError("Message content cannot be empty", 400));
+    }
+    if (content.trim().length > 4000) {
+      return next(new AppError("Message cannot exceed 4000 characters", 400));
+    }
   }
 
   if (replyToId !== undefined && replyToId !== null && typeof replyToId !== "string") {
@@ -246,9 +262,11 @@ export const validateMessageBody = (req, _res, next) => {
       : null;
 
   req.validatedMessage = {
-    content: content.trim(),
+    content: encryptedFlag ? content : content.trim(),
     replyToId: replyToId || null,
     clientTempId: safeClientTempId,
+    isEncrypted: encryptedFlag,
+    iv: encryptedFlag ? iv.trim() : null,
   };
   return next();
 };

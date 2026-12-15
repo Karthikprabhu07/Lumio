@@ -142,7 +142,14 @@ export function SocketProvider({ children }) {
   );
 
   const sendMessageSocket = useCallback(
-    ({ conversationId, content, replyToId = null, clientTempId = null }) =>
+    ({
+      conversationId,
+      content,
+      replyToId = null,
+      clientTempId = null,
+      isEncrypted = false,
+      iv = null,
+    }) =>
       new Promise((resolve, reject) => {
         if (!socket || !socket.connected) {
           reject(new Error("Socket is not connected"));
@@ -152,7 +159,13 @@ export function SocketProvider({ children }) {
           .timeout(10000)
           .emit(
             "chat:send",
-            { conversationId, content, replyToId, clientTempId },
+            {
+              conversationId,
+              content,
+              replyToId,
+              clientTempId,
+              ...(isEncrypted && { isEncrypted: true, iv }),
+            },
             (err, ack) => {
               if (err) {
                 reject(new Error("Message send timed out"));
@@ -170,19 +183,27 @@ export function SocketProvider({ children }) {
   );
 
   const editMessageSocket = useCallback(
-    ({ messageId, content }) =>
+    ({ messageId, content, isEncrypted = false, iv = null }) =>
       new Promise((resolve, reject) => {
         if (!socket || !socket.connected) {
           reject(new Error("Socket is not connected"));
           return;
         }
-        socket.emit("message:edit", { messageId, content }, (ack) => {
-          if (!ack?.ok) {
-            reject(new Error(ack?.message || "Failed to edit message"));
-            return;
+        socket.emit(
+          "message:edit",
+          {
+            messageId,
+            content,
+            ...(isEncrypted && { isEncrypted: true, iv }),
+          },
+          (ack) => {
+            if (!ack?.ok) {
+              reject(new Error(ack?.message || "Failed to edit message"));
+              return;
+            }
+            resolve(ack.message);
           }
-          resolve(ack.message);
-        });
+        );
       }),
     [socket]
   );
