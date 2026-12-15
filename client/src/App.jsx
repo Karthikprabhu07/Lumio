@@ -15,6 +15,7 @@ import SettingsPage from "./pages/SettingsPage";
 import { useAuth } from "./context/AuthContext";
 import { useSocket } from "./context/SocketContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { playIncomingChime } from "./utils/soundEngine";
 import {
   addGroupMembersRequest,
   createGroupChatRequest,
@@ -430,14 +431,21 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         activeTabRef.current !== "settings" &&
         document.visibilityState === "visible";
 
+      const knownConv = conversationsRef.current.find((c) => c.id === conversationId);
+      const isConversationMuted = Boolean(knownConv?.muted);
+      const isOtherConversation =
+        conversationId !== selectedIdRef.current || activeTabRef.current === "settings";
+
       if (!isOwnMessage) {
         emitDelivered(conversationId, [message.id]);
         if (isCurrentlyOpen) {
           emitRead(conversationId, [message.id]);
         }
+        if (!isConversationMuted && (document.hidden || isOtherConversation)) {
+          playIncomingChime();
+        }
       }
 
-      const knownConv = conversationsRef.current.find((c) => c.id === conversationId);
       if (knownConv) {
         const textSummary =
           message.content ||

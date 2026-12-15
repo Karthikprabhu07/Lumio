@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Paperclip, Image, X, FileText, Loader2 } from "lucide-react";
+import { playSendTick } from "../utils/soundEngine";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -161,6 +162,7 @@ export default function MessageComposer({
       if (textareaRef.current) {
         textareaRef.current.style.height = "auto";
       }
+      playSendTick();
       onSendMessage({ text: trimmed, file: null });
       return;
     }
@@ -168,6 +170,9 @@ export default function MessageComposer({
     setSending(true);
     try {
       await onSendMessage({ text: trimmed, file: fileToSend });
+      if (!editingMessage) {
+        playSendTick();
+      }
       setText("");
       setSelectedFile(null);
       if (textareaRef.current) {

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Upload, LogOut, Check, Shield, Loader2 } from "lucide-react";
+import { Upload, LogOut, Check, Shield, Loader2, Volume2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { isSoundEnabled, playIncomingChime, setSoundEnabled } from "../utils/soundEngine";
 
 const SECTIONS = ["Profile", "Appearance", "Notifications", "Privacy & Security", "Account"];
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -23,7 +24,7 @@ export default function SettingsPage({ currentUser }) {
   const [toggles, setToggles] = useState({
     directMessages: activeUser?.preferences?.directMessages ?? true,
     groupInvites: activeUser?.preferences?.groupInvites ?? true,
-    soundAlerts: activeUser?.preferences?.soundAlerts ?? false,
+    soundAlerts: isSoundEnabled(),
     readReceipts: activeUser?.preferences?.readReceipts ?? true,
   });
   const [saving, setSaving] = useState(false);
@@ -40,13 +41,19 @@ export default function SettingsPage({ currentUser }) {
     setToggles({
       directMessages: activeUser.preferences?.directMessages ?? true,
       groupInvites: activeUser.preferences?.groupInvites ?? true,
-      soundAlerts: activeUser.preferences?.soundAlerts ?? false,
+      soundAlerts: isSoundEnabled(),
       readReceipts: activeUser.preferences?.readReceipts ?? true,
     });
   }, [activeUser]);
 
   const toggleSetting = (key) => {
-    setToggles((prev) => ({ ...prev, [key]: !prev[key] }));
+    setToggles((prev) => {
+      const nextValue = !prev[key];
+      if (key === "soundAlerts") {
+        setSoundEnabled(nextValue);
+      }
+      return { ...prev, [key]: nextValue };
+    });
   };
 
   const handleSectionSelect = (sec) => {
@@ -366,8 +373,8 @@ export default function SettingsPage({ currentUser }) {
                 },
                 {
                   key: "soundAlerts",
-                  label: "Sound Effects",
-                  sub: "Play subtle chime for new messages",
+                  label: "Notification Chime",
+                  sub: "Play subtle crystal quartz chime for new messages",
                 },
                 {
                   key: "readReceipts",
@@ -377,30 +384,46 @@ export default function SettingsPage({ currentUser }) {
               ].map(({ key, label, sub }) => {
                 const enabled = toggles[key];
                 return (
-                  <div key={key} className="px-4 py-3.5 flex items-center justify-between gap-4">
-                    <div>
+                  <div
+                    key={key}
+                    className="px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap"
+                  >
+                    <div className="min-w-0">
                       <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
                       <p className="text-xs text-[var(--text-secondary)]">{sub}</p>
                     </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={enabled}
-                      onClick={() => toggleSetting(key)}
-                      className={`w-10 h-5.5 rounded-full p-0.5 transition cursor-pointer shrink-0 ${
-                        enabled
-                          ? "bg-[var(--action-bg)] border border-[var(--action-bg)]"
-                          : "bg-[var(--hover-surface)] border border-[var(--bevel-top)]"
-                      }`}
-                    >
-                      <span
-                        className={`block w-4 h-4 rounded-full transition-transform ${
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {key === "soundAlerts" && (
+                        <button
+                          type="button"
+                          onClick={() => playIncomingChime({ force: true })}
+                          className="px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-primary)] font-mono text-[10px] uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition"
+                        >
+                          <Volume2 className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                          <span>Test Chime</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enabled}
+                        aria-label={label}
+                        onClick={() => toggleSetting(key)}
+                        className={`w-10 h-5.5 rounded-full p-0.5 transition cursor-pointer shrink-0 ${
                           enabled
-                            ? "translate-x-4.5 bg-[var(--action-ink)]"
-                            : "translate-x-0 bg-[var(--text-secondary)]"
+                            ? "bg-[var(--action-bg)] border border-[var(--action-bg)]"
+                            : "bg-[var(--hover-surface)] border border-[var(--bevel-top)]"
                         }`}
-                      />
-                    </button>
+                      >
+                        <span
+                          className={`block w-4 h-4 rounded-full transition-transform ${
+                            enabled
+                              ? "translate-x-4.5 bg-[var(--action-ink)]"
+                              : "translate-x-0 bg-[var(--text-secondary)]"
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
                 );
               })}
