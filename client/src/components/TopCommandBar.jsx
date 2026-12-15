@@ -79,9 +79,13 @@ export default function TopCommandBar({
             onClick={() => onTabChange("inbox")}
             title={isConnected ? "Lumio • Live" : "Lumio • Reconnecting"}
             aria-label="Lumio Chats"
-            className="relative w-10 h-10 rounded-lg quartz-facet border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-center font-mono text-xs font-semibold tracking-tighter text-[var(--text-primary)] cursor-pointer transition hover:opacity-90"
+            className="relative w-10 h-10 rounded-lg quartz-facet border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-center cursor-pointer transition hover:opacity-90"
           >
-            <span>LM</span>
+            <img
+              src="/lumio-icon.png"
+              alt="Lumio"
+              className="w-7 h-7 rounded-xl object-cover"
+            />
             <span
               className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ${
                 isConnected ? "bg-[#10B981]" : "bg-[var(--text-muted)]"
@@ -239,6 +243,11 @@ export default function TopCommandBar({
               onClick={() => onTabChange("inbox")}
               className="min-h-[44px] flex items-center gap-2 cursor-pointer"
             >
+              <img
+                src="/lumio-icon.png"
+                alt="Lumio"
+                className="w-7 h-7 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+              />
               <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                 LUMIO
               </span>

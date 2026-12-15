@@ -20,6 +20,7 @@ import {
   getNotificationPermission,
   isSystemNotificationsEnabled,
   requestNotificationPermission,
+  resolveNotificationPermission,
   setSystemNotificationsEnabled,
 } from "../utils/notificationManager";
 
@@ -57,6 +58,7 @@ export default function SettingsPage({ currentUser }) {
   const [notifPermission, setNotifPermission] = useState(() =>
     getNotificationPermission()
   );
+  const [notifHint, setNotifHint] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -78,6 +80,16 @@ export default function SettingsPage({ currentUser }) {
     });
   }, [activeUser]);
 
+  useEffect(() => {
+    let active = true;
+    resolveNotificationPermission().then((perm) => {
+      if (active) setNotifPermission(perm);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const toggleSetting = (key) => {
     setToggles((prev) => {
       const nextValue = !prev[key];
@@ -90,26 +102,28 @@ export default function SettingsPage({ currentUser }) {
 
   const handleToggleSystemNotifications = async () => {
     setError("");
+    setNotifHint("");
+
     if (systemNotifEnabled) {
       setSystemNotificationsEnabled(false);
       setSystemNotifEnabled(false);
       return;
     }
 
+    setSystemNotificationsEnabled(true);
+    setSystemNotifEnabled(true);
+
     const permission = await requestNotificationPermission();
     setNotifPermission(permission);
 
-    if (permission === "granted") {
-      setSystemNotificationsEnabled(true);
-      setSystemNotifEnabled(true);
-    } else if (permission === "denied") {
-      setSystemNotificationsEnabled(false);
-      setSystemNotifEnabled(false);
-      setError("Browser notifications are blocked in browser or device settings.");
-    } else if (permission === "unsupported") {
-      setSystemNotificationsEnabled(false);
-      setSystemNotifEnabled(false);
-      setError("System notifications are not supported in this browser view.");
+    if (permission === "denied") {
+      setNotifHint(
+        "Blocked in browser site settings — in-app Quartz banner & chime alerts remain active."
+      );
+    } else if (permission === "unsupported" || permission === "in-app") {
+      setNotifHint(
+        "OS push unavailable in this view — in-app Quartz banner & chime alerts are active."
+      );
     }
   };
 
@@ -450,10 +464,12 @@ export default function SettingsPage({ currentUser }) {
                   {notifPermission === "granted"
                     ? "Permission granted"
                     : notifPermission === "denied"
-                      ? "Blocked in browser"
-                      : notifPermission === "unsupported"
-                        ? "In-app alerts active"
-                        : "Permission not requested"}
+                      ? "Blocked in browser site settings"
+                      : notifPermission === "native" || notifPermission === "in-app"
+                        ? "In-app & device alerts active"
+                        : notifPermission === "unsupported"
+                          ? "In-app alerts active"
+                          : "Click toggle to allow OS alerts"}
                 </span>
               </span>
             </div>
@@ -465,8 +481,14 @@ export default function SettingsPage({ currentUser }) {
                     System / Push Notifications
                   </p>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Show native browser/OS notifications for background messages.
+                    Show OS notifications + in-app Quartz alerts for incoming messages.
                   </p>
+                  {(notifHint || (systemNotifEnabled && notifPermission === "denied")) && (
+                    <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                      {notifHint ||
+                        "Blocked in browser site settings — in-app Quartz banner & chime alerts remain active."}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"

@@ -70,6 +70,11 @@ export default function ConversationSidebar({
       <div className="px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-3.5 pb-3 border-b border-[var(--bevel-bottom)] space-y-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
+            <img
+              src="/lumio-icon.png"
+              alt="Lumio"
+              className="w-7 h-7 md:w-6 md:h-6 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+            />
             <span className="font-semibold tracking-tight text-base md:text-sm text-[var(--text-primary)]">
               LUMIO
             </span>

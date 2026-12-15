@@ -39,7 +39,11 @@ export default function LandingPage({ onLaunchApp, onOpenAuth, onGetStarted }) {
       <div className="p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4 max-w-7xl w-full mx-auto">
         <header className="h-14 quartz-panel quartz-chamfer rounded-xl px-4 sm:px-5 flex items-center justify-between gap-3 sticky top-3 z-20">
           <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-online)]" />
+            <img
+              src="/lumio-icon.png"
+              alt="Lumio"
+              className="w-8 h-8 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+            />
             <span className="text-lg font-semibold tracking-tight">LUMIO</span>
           </div>
 

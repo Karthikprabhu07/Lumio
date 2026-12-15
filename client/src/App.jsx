@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
 import TopCommandBar from "./components/TopCommandBar";
 import MobileBottomNav from "./components/MobileBottomNav";
 import ConversationSidebar from "./components/ConversationSidebar";
@@ -16,7 +17,11 @@ import { useAuth } from "./context/AuthContext";
 import { useSocket } from "./context/SocketContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { playIncomingChime } from "./utils/soundEngine";
-import { showSystemNotification } from "./utils/notificationManager";
+import {
+  isSystemNotificationsEnabled,
+  showSystemNotification,
+  subscribeNotificationClicks,
+} from "./utils/notificationManager";
 import {
   decryptMessage,
   decryptMessageRecord,
@@ -116,6 +121,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [inAppBanner, setInAppBanner] = useState(null);
   const [newChatInitialTab, setNewChatInitialTab] = useState("direct");
   const [replyingTo, setReplyingTo] = useState(null);
   const [editingMessage, setEditingMessage] = useState(null);
@@ -148,6 +154,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
 
   const typingTimersRef = useRef(new Map());
   const pendingSendTimersRef = useRef(new Map());
+  const inAppBannerTimerRef = useRef(null);
 
   const isConnectedRef = useRef(isConnected);
   isConnectedRef.current = isConnected;
@@ -538,19 +545,23 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     if (!socket || !user?.id) return;
 
     const handleReceive = async ({ conversationId, message } = {}) => {
-      if (!conversationId || !message) return;
+      const incomingConvId = String(
+        conversationId || message.conversationId || message.conversation || ""
+      );
+      if (!incomingConvId || !message) return;
 
-      clearUserTyping(conversationId, message.senderId);
+      clearUserTyping(incomingConvId, message.senderId);
       if (message.clientTempId) {
         clearPendingSend(message.clientTempId);
       }
 
-      let knownConv = conversationsRef.current.find((c) => c.id === conversationId) || null;
+      let knownConv =
+        conversationsRef.current.find((c) => String(c.id) === incomingConvId) || null;
       if (
         (!knownConv || (message.isEncrypted && knownConv.type === "private" && !knownConv.otherUserPublicKey))
       ) {
         try {
-          const details = await getConversationDetailsRequest(conversationId);
+          const details = await getConversationDetailsRequest(incomingConvId);
           if (details?.conversation) {
             knownConv = await hydrateConversationPreview(details.conversation);
           }
@@ -560,15 +571,15 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       }
 
       const [decryptedMessage] = await decryptMessagesForConv(
-        conversationId,
+        incomingConvId,
         [message],
         knownConv
       );
       const resolvedMessage = decryptedMessage || message;
 
       setMessagesMap((prev) => {
-        const existing = prev[conversationId];
-        if (!existing && conversationId !== selectedIdRef.current) {
+        const existing = prev[incomingConvId];
+        if (!existing && incomingConvId !== String(selectedIdRef.current || "")) {
           return prev;
         }
         const list = existing || [];
@@ -578,43 +589,75 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         }
         return {
           ...prev,
-          [conversationId]: nextList,
+          [incomingConvId]: nextList,
         };
       });
 
-      const isOwnMessage = resolvedMessage.senderId === user.id;
+      const senderId = String(
+        resolvedMessage.senderId || resolvedMessage.sender?._id || resolvedMessage.sender || ""
+      );
+      const currentUserId = String(user?.id || user?._id || "");
+      const activeConvId = String(selectedIdRef.current || "");
+
+      const isOwnMessage = Boolean(senderId && currentUserId && senderId === currentUserId);
       const isCurrentlyOpen =
-        conversationId === selectedIdRef.current &&
+        incomingConvId === activeConvId &&
         activeTabRef.current !== "settings" &&
         document.visibilityState === "visible";
 
       const isConversationMuted = Boolean(knownConv?.muted);
       const isOtherConversation =
-        conversationId !== selectedIdRef.current || activeTabRef.current === "settings";
+        incomingConvId !== activeConvId || activeTabRef.current === "settings";
 
       if (!isOwnMessage) {
-        emitDelivered(conversationId, [resolvedMessage.id]);
+        emitDelivered(incomingConvId, [resolvedMessage.id]);
         if (isCurrentlyOpen) {
-          emitRead(conversationId, [resolvedMessage.id]);
+          emitRead(incomingConvId, [resolvedMessage.id]);
         }
         if (!isConversationMuted && (document.hidden || isOtherConversation)) {
           playIncomingChime();
+
+          const senderLabel = resolvedMessage.senderName || knownConv?.name || "New message";
           const notifTitle =
             knownConv?.type === "group"
-              ? `${resolvedMessage.senderName} in ${knownConv.name}`
-              : resolvedMessage.senderName;
+              ? `${senderLabel} in ${knownConv.name}`
+              : senderLabel;
           const notifBody =
             resolvedMessage.content ||
             (resolvedMessage.attachment?.name
               ? `Sent ${resolvedMessage.attachment.name}`
               : "New message");
 
-          showSystemNotification({
-            title: notifTitle,
-            body: notifBody,
-            conversationId,
-            onSelect: (cid) => selectConversationRef.current?.(cid),
-          });
+          if (isSystemNotificationsEnabled()) {
+            showSystemNotification({
+              title: notifTitle,
+              body: notifBody,
+              conversationId: incomingConvId,
+              onSelect: (cid) => selectConversationRef.current?.(cid),
+            });
+
+            if (inAppBannerTimerRef.current) {
+              clearTimeout(inAppBannerTimerRef.current);
+            }
+            const initials =
+              notifTitle
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((w) => w[0]?.toUpperCase() || "")
+                .join("") || "LM";
+            setInAppBanner({
+              id: resolvedMessage.id || `${incomingConvId}-${Date.now()}`,
+              conversationId: incomingConvId,
+              title: notifTitle,
+              body: notifBody,
+              avatarUrl: resolvedMessage.senderAvatar || knownConv?.avatar || "",
+              initials,
+            });
+            inAppBannerTimerRef.current = setTimeout(() => {
+              setInAppBanner(null);
+            }, 5000);
+          }
         }
       }
 
@@ -639,7 +682,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         );
 
         if (resolvedMessage.attachment) {
-          getConversationDetailsRequest(conversationId)
+          getConversationDetailsRequest(incomingConvId)
             .then(async (d) => {
               if (d.conversation) {
                 upsertConversation(await hydrateConversationPreview(d.conversation));
@@ -783,7 +826,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     const handleNotificationNew = ({ notification } = {}) => {
       if (!notification) return;
       if (
-        notification.conversationId !== selectedIdRef.current ||
+        String(notification.conversationId || "") !== String(selectedIdRef.current || "") ||
         activeTabRef.current === "settings" ||
         document.visibilityState !== "visible"
       ) {
@@ -1048,8 +1091,23 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     ]);
   }, [emitRead]);
 
+  useEffect(() => {
+    const unsubscribeNotifClicks = subscribeNotificationClicks((cid) => {
+      if (cid) selectConversationRef.current?.(cid);
+    });
+    return () => {
+      unsubscribeNotifClicks();
+      if (inAppBannerTimerRef.current) {
+        clearTimeout(inAppBannerTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleSelectConversation = async (id) => {
     setNotificationsOpen(false);
+    setInAppBanner((prev) =>
+      prev && String(prev.conversationId) === String(id) ? null : prev
+    );
     setSelectedId(id);
     setActiveTab("inbox");
     navigate("/dashboard");
@@ -1405,6 +1463,59 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
 
   return (
     <div className="h-[100dvh] max-h-[100dvh] w-full overflow-hidden flex flex-col md:flex-row bg-[var(--canvas)] bg-quartz-beams text-[var(--text-primary)] md:p-3 md:gap-3 transition-colors duration-200">
+      {inAppBanner && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 md:left-auto md:right-4 md:w-[360px] z-[70] pointer-events-auto animate-msg-in"
+        >
+          <div className="quartz-panel quartz-facet rounded-xl p-2.5 flex items-center gap-3 shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
+            <button
+              type="button"
+              onClick={() => {
+                const targetCid = inAppBanner.conversationId;
+                setInAppBanner(null);
+                if (targetCid) handleSelectConversation(targetCid);
+              }}
+              className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
+            >
+              {inAppBanner.avatarUrl ? (
+                <img
+                  src={inAppBanner.avatarUrl}
+                  alt={inAppBanner.title}
+                  className="w-10 h-10 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-xl bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0">
+                  {inAppBanner.initials}
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" />
+                  <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                    {inAppBanner.title}
+                  </p>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
+                  {inAppBanner.body}
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setInAppBanner(null)}
+              aria-label="Dismiss notification"
+              className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <TopCommandBar
         activeTab={activeTab}
         onTabChange={handleTabChange}

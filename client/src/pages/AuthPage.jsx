@@ -70,7 +70,11 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
       {/* Left Architectural Showcase */}
       <div className="hidden lg:flex flex-col justify-between p-12 border-r border-[var(--bevel-bottom)]">
         <div className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-online)]" />
+          <img
+            src="/lumio-icon.png"
+            alt="Lumio"
+            className="w-8 h-8 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+          />
           <span className="text-lg font-semibold tracking-tight">LUMIO</span>
         </div>
 
@@ -121,7 +125,11 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
 
         <div className="w-full max-w-md quartz-panel quartz-chamfer rounded-xl p-6 sm:p-8 space-y-6 animate-msg-in">
           <div className="lg:hidden flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-online)]" />
+            <img
+              src="/lumio-icon.png"
+              alt="Lumio"
+              className="w-8 h-8 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+            />
             <span className="text-lg font-semibold tracking-tight">LUMIO</span>
           </div>
 
