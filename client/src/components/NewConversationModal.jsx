@@ -80,7 +80,7 @@ export default function NewConversationModal({
       await onStartPrivateChat(user.id);
       onClose();
     } catch (err) {
-      setError(err.message || "Could not start conversation");
+      setError(err.message || "Could not start chat");
     } finally {
       setSubmitting(false);
     }
@@ -111,48 +111,45 @@ export default function NewConversationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[var(--backdrop-overlay)] backdrop-blur-sm flex items-start justify-center pt-12 sm:pt-20 px-4"
+      className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm flex items-start justify-center pt-12 sm:pt-20 px-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="New thread"
-        className="w-full max-w-lg glass-panel glass-border-top overflow-hidden animate-msg-in"
+        aria-label="New chat"
+        className="w-full max-w-lg quartz-panel quartz-chamfer rounded-xl overflow-hidden animate-msg-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 h-14 border-b border-[var(--border-specular)] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--accent-gold)] shadow-[0_0_8px_var(--accent-gold)]" />
-            <span className="font-display text-2xl text-[var(--text-primary)]">
-              New Thread
-            </span>
-          </div>
+        <div className="px-4 h-14 border-b border-[var(--bevel-bottom)] flex items-center justify-between">
+          <span className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
+            New Chat
+          </span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer transition"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-4 border-b border-[var(--border-specular)]">
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)]">
+        <div className="p-4 border-b border-[var(--bevel-bottom)]">
+          <div className="grid grid-cols-2 p-1 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)]">
             <button
               type="button"
               onClick={() => {
                 setTab("direct");
                 setError("");
               }}
-              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`py-2 rounded-md text-xs font-semibold transition cursor-pointer ${
                 tab === "direct"
-                  ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)]"
+                  ? "bg-[var(--action-bg)] text-[var(--action-ink)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              Direct Thread
+              Direct Chat
             </button>
             <button
               type="button"
@@ -160,9 +157,9 @@ export default function NewConversationModal({
                 setTab("group");
                 setError("");
               }}
-              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`py-2 rounded-md text-xs font-semibold transition cursor-pointer ${
                 tab === "group"
-                  ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)]"
+                  ? "bg-[var(--action-bg)] text-[var(--action-ink)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -172,8 +169,8 @@ export default function NewConversationModal({
         </div>
 
         {error && (
-          <div className="mx-4 mt-4 p-3 rounded-xl bg-[var(--status-unread-soft)] border border-[var(--status-unread)]/50 text-xs text-[var(--text-primary)] flex items-center gap-2">
-            <span className="font-mono text-[10px] uppercase text-[var(--status-unread)]">
+          <div className="mx-4 mt-4 p-3 rounded-lg bg-[var(--status-danger-soft)] border border-[var(--status-danger)]/50 text-xs text-[var(--text-primary)] flex items-center gap-2">
+            <span className="font-mono text-[10px] uppercase text-[var(--status-danger)]">
               ERR
             </span>
             <span>{error}</span>
@@ -194,8 +191,8 @@ export default function NewConversationModal({
                   maxLength={80}
                   value={groupName}
                   onChange={(e) => setGroupName(e.target.value)}
-                  placeholder="Design System Lab"
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
+                  placeholder="Product Engineering"
+                  className="w-full h-10 px-3.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] focus:border-[var(--text-secondary)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
                 />
               </div>
 
@@ -209,7 +206,7 @@ export default function NewConversationModal({
                   value={groupDescription}
                   onChange={(e) => setGroupDescription(e.target.value)}
                   placeholder="Topic, scope, or team purpose"
-                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
+                  className="w-full h-10 px-3.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] focus:border-[var(--text-secondary)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
                 />
               </div>
 
@@ -220,9 +217,9 @@ export default function NewConversationModal({
                       key={member.id}
                       type="button"
                       onClick={() => toggleMember(member)}
-                      className="pl-2 pr-2.5 py-1 rounded-full bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--status-unread)] transition"
+                      className="pl-2 pr-2.5 py-1 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--status-danger)] transition"
                     >
-                      <span className="w-4 h-4 rounded-full bg-[var(--bg-canvas)]/70 font-mono text-[9px] flex items-center justify-center">
+                      <span className="w-4 h-4 rounded-full bg-[var(--panel-solid)] font-mono text-[9px] flex items-center justify-center">
                         {member.initials}
                       </span>
                       <span>{member.name}</span>
@@ -236,25 +233,25 @@ export default function NewConversationModal({
 
           <div>
             <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-              {tab === "group" ? "Add Members" : "Search People"}
+              {tab === "group" ? "Add Members" : "Find People"}
             </label>
-            <div className="flex items-center gap-2.5 h-10 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus-within:border-[var(--border-gold-soft)] transition">
-              <Search className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
+            <div className="flex items-center gap-2.5 h-10 px-3.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] focus-within:border-[var(--text-secondary)] transition">
+              <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
               <input
                 autoFocus={tab === "direct"}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by name, @username, or email..."
-                className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+                className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="max-h-60 overflow-y-auto divide-y divide-[var(--border-specular)] border border-[var(--border-specular)] rounded-xl bg-[var(--bg-elevated)]/50">
+          <div className="max-h-60 overflow-y-auto divide-y divide-[var(--bevel-bottom)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] rounded-lg bg-[var(--elevated)]/65">
             {loadingUsers ? (
               <p className="p-6 text-center font-mono text-[11px] uppercase text-[var(--text-secondary)]">
-                Searching directory...
+                Searching people...
               </p>
             ) : users.length === 0 ? (
               <p className="p-6 text-center font-mono text-[11px] uppercase text-[var(--text-secondary)]">
@@ -275,14 +272,18 @@ export default function NewConversationModal({
                       tab === "direct" ? handleSelectDirectUser(u) : toggleMember(u)
                     }
                     className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
-                      checked ? "bg-[var(--accent-gold-tint)]" : "hover:bg-[var(--bg-hover)]"
+                      checked ? "quartz-facet bg-[var(--hover-surface)]" : "hover:bg-[var(--hover-surface)]"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative w-9 h-9 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0">
+                      <div
+                        className={`relative w-9 h-9 rounded-full bg-[var(--panel-solid)] border flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)] shrink-0 ${
+                          isOnline ? "border-[var(--status-online)]" : "border-[var(--bevel-top)]"
+                        }`}
+                      >
                         {u.initials}
                         {isOnline && (
-                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-card-solid)]" />
+                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] border-2 border-[var(--panel-solid)]" />
                         )}
                       </div>
                       <div className="min-w-0">
@@ -296,15 +297,15 @@ export default function NewConversationModal({
                     </div>
 
                     {tab === "direct" ? (
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-[var(--accent-gold)]">
-                        Flow <ArrowRight className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-[var(--text-primary)]">
+                        Chat <ArrowRight className="w-3 h-3" />
                       </span>
                     ) : (
                       <span
-                        className={`w-5 h-5 rounded-md border flex items-center justify-center transition ${
+                        className={`w-5 h-5 rounded border flex items-center justify-center transition ${
                           checked
-                            ? "bg-[var(--accent-gold)] border-[var(--accent-gold)] text-[var(--accent-on-gold)]"
-                            : "border-[var(--border-strong)] bg-[var(--bg-canvas)]/50"
+                            ? "bg-[var(--action-bg)] border-[var(--action-bg)] text-[var(--action-ink)]"
+                            : "border-[var(--bevel-top)] bg-[var(--panel-solid)]"
                         }`}
                       >
                         {checked && <Check className="w-3.5 h-3.5" />}
@@ -320,10 +321,10 @@ export default function NewConversationModal({
             <button
               type="submit"
               disabled={submitting || !groupName.trim()}
-              className="w-full h-10 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 text-[var(--accent-on-gold)] text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+              className="w-full h-10 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] disabled:opacity-45 text-[var(--action-ink)] text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
             >
               <Users className="w-3.5 h-3.5" />
-              {submitting ? "Creating Group..." : "Create Group"}
+              <span>{submitting ? "Creating Group..." : "Create Group"}</span>
             </button>
           )}
         </form>

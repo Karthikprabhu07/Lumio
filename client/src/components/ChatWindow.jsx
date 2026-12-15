@@ -6,7 +6,7 @@ import {
   Plus,
   UserPlus,
   X,
-  MessageSquarePlus,
+  MessageSquare,
   ExternalLink,
 } from "lucide-react";
 import MessageBubble from "./MessageBubble";
@@ -27,23 +27,24 @@ function formatTimelineDatePill(messages) {
   const month = reference.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
   const year = reference.getFullYear();
 
-  return isToday ? `TODAY • ${day} ${month} ${year}` : `${day} ${month} ${year}`;
+  return isToday ? `TODAY • ${month} ${day}` : `${month} ${day}, ${year}`;
 }
 
 function MessageSkeletonStream() {
   return (
-    <div className="max-w-[700px] mx-auto w-full space-y-4 py-2">
+    <div className="max-w-4xl mx-auto w-full space-y-4 py-2">
       {[
-        { w1: "w-32", h: "h-16" },
-        { w1: "w-28", h: "h-20" },
-        { w1: "w-36", h: "h-14" },
+        { align: "justify-start", w: "w-3/4 sm:w-1/2", h: "h-16" },
+        { align: "justify-end", w: "w-2/3 sm:w-5/12", h: "h-20" },
+        { align: "justify-start", w: "w-3/5 sm:w-1/2", h: "h-14" },
       ].map((item, idx) => (
-        <div
-          key={idx}
-          className="rounded-xl border border-[var(--border-specular)] bg-[var(--bg-elevated)]/45 p-4 space-y-2.5"
-        >
-          <div className={`h-3 ${item.w1} rounded skeleton-shimmer`} />
-          <div className={`${item.h} w-full rounded-lg skeleton-shimmer`} />
+        <div key={idx} className={`flex ${item.align}`}>
+          <div
+            className={`${item.w} rounded-xl border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] bg-[var(--elevated)]/65 p-3.5 space-y-2`}
+          >
+            <div className="h-3 w-24 rounded skeleton-shimmer" />
+            <div className={`${item.h} w-full rounded-lg skeleton-shimmer`} />
+          </div>
         </div>
       ))}
     </div>
@@ -137,23 +138,24 @@ export default function ChatWindow({
 
   if (!conversation) {
     return (
-      <section className="flex-1 glass-panel glass-border-top rounded-none md:rounded-2xl border-0 md:border flex flex-col items-center justify-center p-8 text-center h-full">
-        <div className="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-gold-soft)] flex items-center justify-center mb-4 shadow-[0_0_20px_var(--accent-gold-glow)]">
-          <MessageSquarePlus className="w-6 h-6 text-[var(--accent-gold)]" />
+      <section className="flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col items-center justify-center p-8 text-center h-full">
+        <div className="w-14 h-14 rounded-2xl bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] quartz-facet flex items-center justify-center mb-4">
+          <MessageSquare className="w-6 h-6 text-[var(--text-primary)]" />
         </div>
-        <h3 className="font-display text-3xl text-[var(--text-primary)] tracking-tight">
-          No Flow Selected
+        <h3 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
+          No chat selected
         </h3>
         <p className="text-xs text-[var(--text-secondary)] mt-2 max-w-xs leading-relaxed">
-          Choose a flow from the left index or start a new private thread or workspace group.
+          Select a conversation from the sidebar or start a new direct chat or group.
         </p>
         {onNewChat && (
           <button
             type="button"
             onClick={onNewChat}
-            className="mt-5 px-4 py-2 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-[var(--accent-on-gold)] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+            className="mt-5 px-4 py-2 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Start New Thread
+            <Plus className="w-4 h-4" />
+            <span>New Chat</span>
           </button>
         )}
       </section>
@@ -166,45 +168,66 @@ export default function ChatWindow({
   const memberCount = conversation.members?.length || 0;
 
   return (
-    <section className="relative flex-1 glass-panel glass-border-top rounded-none md:rounded-2xl border-0 md:border flex flex-col h-full min-w-0 overflow-hidden transition-colors duration-200">
-      {/* Frosted Header Row */}
-      <header className="border-b border-[var(--border-specular)] bg-[var(--bg-glass)] backdrop-blur-xl px-4 sm:px-6 shrink-0 z-10">
-        <div className="h-16 flex items-center justify-between gap-3">
+    <section className="relative flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col h-full min-w-0 overflow-hidden transition-colors duration-200">
+      {/* 56px Stage Header */}
+      <header className="border-b border-[var(--bevel-bottom)] bg-[var(--panel)] quartz-facet px-4 sm:px-5 shrink-0 z-10">
+        <div className="h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBackMobile}
-              aria-label="Back to active flows"
-              className="md:hidden p-1.5 -ml-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+              aria-label="Back to chats"
+              className="md:hidden p-1.5 -ml-1 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h2
-                  title={conversation.name}
-                  className="font-display text-2xl sm:text-[28px] leading-none font-normal tracking-tight text-[var(--text-primary)] truncate"
-                >
-                  {conversation.name}
-                </h2>
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-mono text-[9px] uppercase tracking-wider shrink-0 ${
+            <div className="relative shrink-0">
+              {conversation.avatarUrl ? (
+                <img
+                  src={conversation.avatarUrl}
+                  alt={conversation.name}
+                  className={`w-9 h-9 rounded-full object-cover border ${
                     !isGroup && conversation.online
-                      ? "border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] text-[var(--accent-gold)]"
-                      : "border-[var(--border-specular)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                      ? "border-[var(--status-online)]"
+                      : "border-[var(--bevel-top)]"
+                  }`}
+                />
+              ) : (
+                <div
+                  className={`w-9 h-9 rounded-full bg-[var(--elevated)] border flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)] ${
+                    !isGroup && conversation.online
+                      ? "border-[var(--status-online)]"
+                      : "border-[var(--bevel-top)]"
                   }`}
                 >
-                  {!isGroup && conversation.online && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-online)] animate-pulse" />
-                  )}
+                  {conversation.initials}
+                </div>
+              )}
+              {!isGroup && conversation.online && (
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] border-2 border-[var(--panel-solid)]" />
+              )}
+            </div>
+
+            <div className="min-w-0">
+              <h2
+                title={conversation.name}
+                className="text-sm sm:text-[15px] font-semibold tracking-tight text-[var(--text-primary)] truncate"
+              >
+                {conversation.name}
+              </h2>
+              <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mt-0.5">
+                {!isGroup && conversation.online && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-online)]" />
+                )}
+                <span>
                   {isGroup
-                    ? `GROUP • ${memberCount} MEMBERS`
+                    ? `${memberCount} ${memberCount === 1 ? "member" : "members"}`
                     : conversation.online
-                      ? "ONLINE • DIRECT"
-                      : "OFFLINE • DIRECT"}
+                      ? "Online"
+                      : "Offline"}
                 </span>
-              </div>
+              </p>
             </div>
           </div>
 
@@ -213,9 +236,10 @@ export default function ChatWindow({
               <button
                 type="button"
                 onClick={onInviteMember || onToggleInfo}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
+                aria-label="Invite members"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs font-medium text-[var(--text-primary)] cursor-pointer transition"
               >
-                <UserPlus className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                <UserPlus className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                 <span className="hidden sm:inline">Invite</span>
               </button>
             )}
@@ -230,11 +254,11 @@ export default function ChatWindow({
                   return !prev;
                 });
               }}
-              aria-label="Search in thread"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium cursor-pointer transition ${
+              aria-label="Search in chat"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border-t border-l border-r border-b text-xs font-medium cursor-pointer transition ${
                 searchBarOpen
-                  ? "border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] text-[var(--accent-gold)]"
-                  : "bg-[var(--bg-elevated)] border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "bg-[var(--action-bg)] border-[var(--action-bg)] text-[var(--action-ink)]"
+                  : "bg-[var(--elevated)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               <Search className="w-3.5 h-3.5" />
@@ -243,25 +267,25 @@ export default function ChatWindow({
             <button
               type="button"
               onClick={onToggleInfo}
-              aria-label="Toggle dossier"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+              aria-label="Toggle info panel"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
             >
               <PanelRight className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Dossier</span>
+              <span className="hidden sm:inline">Info</span>
             </button>
           </div>
         </div>
 
         {searchBarOpen && (
-          <div className="py-2.5 border-t border-[var(--border-specular)] flex items-center gap-2.5">
-            <Search className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
+          <div className="py-2.5 border-t border-[var(--bevel-bottom)] flex items-center gap-2.5">
+            <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
             <input
               autoFocus
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Search messages in ${conversation.name}...`}
-              className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+              className="flex-1 bg-transparent text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
             />
             {searchResults !== null && (
               <span className="font-mono text-[10px] uppercase text-[var(--text-secondary)] shrink-0">
@@ -275,7 +299,7 @@ export default function ChatWindow({
                 setSearchQuery("");
                 setSearchResults(null);
               }}
-              aria-label="Close conversation search"
+              aria-label="Close message search"
               className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
@@ -284,11 +308,11 @@ export default function ChatWindow({
         )}
       </header>
 
-      {/* Chronological Flow Timeline */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-3 pt-4">
-        <div className="max-w-[700px] mx-auto w-full">
+      {/* Message Stream */}
+      <div className="flex-1 overflow-y-auto px-3 sm:px-5 pb-3 pt-4">
+        <div className="max-w-4xl mx-auto w-full">
           <div className="flex items-center justify-center mb-4">
-            <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] px-3.5 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-specular)]">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] px-3.5 py-1 rounded-full bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)]">
               {searchResults !== null
                 ? `FILTERED • "${searchQuery.trim()}"`
                 : datePill}
@@ -300,7 +324,7 @@ export default function ChatWindow({
               <button
                 type="button"
                 onClick={onLoadOlder}
-                className="px-3.5 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] font-mono text-[10px] uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] font-mono text-[10px] uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
               >
                 Load Older Messages
               </button>
@@ -310,16 +334,16 @@ export default function ChatWindow({
           {isLoadingMessages || searching ? (
             <MessageSkeletonStream />
           ) : displayedMessages.length === 0 ? (
-            <div className="min-h-[260px] flex flex-col items-center justify-center text-center py-10">
-              <div className="w-12 h-12 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-gold-soft)] flex items-center justify-center mb-3">
-                <MessageSquarePlus className="w-5 h-5 text-[var(--accent-gold)]" />
+            <div className="min-h-[240px] flex flex-col items-center justify-center text-center py-10">
+              <div className="w-11 h-11 rounded-xl bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-center mb-3">
+                <MessageSquare className="w-5 h-5 text-[var(--text-secondary)]" />
               </div>
-              <p className="font-display text-2xl text-[var(--text-primary)]">
-                {searchResults !== null ? "No matching entries" : "Start the flow"}
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {searchResults !== null ? "No matching messages" : "No messages yet"}
               </p>
               {searchResults === null && (
                 <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-xs">
-                  Send a message to {conversation.name} or attach an image or document below.
+                  Send a message to {conversation.name} or share a file below.
                 </p>
               )}
             </div>
@@ -346,21 +370,21 @@ export default function ChatWindow({
             </div>
           )}
 
-          {/* Animated Typing Indicator Glass Pill */}
+          {/* Typing Indicator */}
           {conversation.typing && searchResults === null && (
             <div className="mt-3 flex items-center animate-msg-in">
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-specular)]">
+              <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[var(--msg-in-bg)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)]">
                 <span className="flex items-center gap-1">
                   <span
-                    className="w-1.5 h-1.5 rounded-full bg-[var(--accent-gold)] animate-typing-dot"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--text-secondary)] animate-typing-dot"
                     style={{ animationDelay: "0ms" }}
                   />
                   <span
-                    className="w-1.5 h-1.5 rounded-full bg-[var(--accent-gold)] animate-typing-dot"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--text-secondary)] animate-typing-dot"
                     style={{ animationDelay: "160ms" }}
                   />
                   <span
-                    className="w-1.5 h-1.5 rounded-full bg-[var(--accent-gold)] animate-typing-dot"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--text-secondary)] animate-typing-dot"
                     style={{ animationDelay: "320ms" }}
                   />
                 </span>
@@ -375,7 +399,6 @@ export default function ChatWindow({
         </div>
       </div>
 
-      {/* Floating Glass Composer */}
       <MessageComposer
         conversationId={conversation.id}
         recipientName={conversation.name}
@@ -390,14 +413,14 @@ export default function ChatWindow({
       {/* Image Lightbox Modal */}
       {lightboxImage && (
         <div
-          className="fixed inset-0 z-50 bg-[var(--backdrop-overlay)] backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setLightboxImage(null)}
         >
           <div
-            className="max-w-3xl w-full glass-panel glass-border-top overflow-hidden"
+            className="max-w-3xl w-full quartz-panel rounded-xl quartz-chamfer overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 h-12 border-b border-[var(--border-specular)] flex items-center justify-between gap-3">
+            <div className="px-4 h-12 border-b border-[var(--bevel-bottom)] flex items-center justify-between gap-3">
               <span title={lightboxImage.name} className="font-mono text-xs text-[var(--text-primary)] truncate">
                 {lightboxImage.name}
               </span>
@@ -406,7 +429,7 @@ export default function ChatWindow({
                   href={lightboxImage.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[11px] font-mono text-[var(--accent-gold)] inline-flex items-center gap-1.5"
+                  className="px-2.5 py-1 rounded-lg bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[11px] font-mono font-medium text-[var(--action-ink)] inline-flex items-center gap-1.5"
                 >
                   Open <ExternalLink className="w-3 h-3" />
                 </a>
@@ -420,11 +443,11 @@ export default function ChatWindow({
                 </button>
               </div>
             </div>
-            <div className="bg-black/40 flex items-center justify-center p-3">
+            <div className="bg-[var(--canvas)]/70 flex items-center justify-center p-3">
               <img
                 src={lightboxImage.url}
                 alt={lightboxImage.name}
-                className="max-h-[75dvh] w-auto object-contain rounded-xl"
+                className="max-h-[75dvh] w-auto object-contain rounded-lg"
               />
             </div>
           </div>

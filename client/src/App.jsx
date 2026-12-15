@@ -1083,7 +1083,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   };
 
   return (
-    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-[var(--bg-canvas)] bg-bento-ambient text-[var(--text-primary)] md:p-4 md:gap-4 transition-colors duration-200">
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col md:flex-row bg-[var(--canvas)] bg-quartz-beams text-[var(--text-primary)] md:p-3 md:gap-3 transition-colors duration-200">
       <TopCommandBar
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -1093,7 +1093,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
         currentUser={liveUser}
       />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden relative md:gap-4">
+      <div className="flex-1 flex min-h-0 overflow-hidden relative md:gap-3">
         {activeTab === "settings" ? (
           <SettingsPage currentUser={liveUser} />
         ) : (
@@ -1101,7 +1101,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
             <div
               className={`${
                 mobileShowChat ? "hidden md:flex" : "flex"
-              } w-full md:w-[300px] lg:w-[310px] md:shrink-0 h-full`}
+              } w-full md:w-[280px] md:shrink-0 h-full`}
             >
               <ConversationSidebar
                 conversations={conversationsWithLiveState}

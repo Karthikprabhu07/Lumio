@@ -3,28 +3,28 @@ import { useTheme } from "../context/ThemeContext";
 
 const FEATURES = [
   {
-    code: "01 / INSTANT SYNC",
+    code: "01 / REAL-TIME",
     icon: Zap,
-    title: "Socket.IO Event Loop",
-    desc: "0ms optimistic client sending backed by persistent MongoDB delivery across open tabs.",
+    title: "Instant Delivery",
+    desc: "0ms optimistic sending backed by persistent MongoDB delivery across connected devices.",
   },
   {
-    code: "02 / GROUP CHANNELS",
+    code: "02 / GROUPS",
     icon: Layers,
     title: "Role-Verified Rooms",
-    desc: "Manage private workspaces and group rooms with verified membership and admin controls.",
+    desc: "Manage private chats and multi-member groups with verified permissions and admin controls.",
   },
   {
-    code: "03 / ASSET DOSSIER",
+    code: "03 / MEDIA & FILES",
     icon: Image,
-    title: "Validated Media & PDFs",
+    title: "Validated Attachments",
     desc: "Share images and documents up to 5 MB via Cloudinary with lightbox inspection and downloads.",
   },
   {
-    code: "04 / LIVE TELEMETRY",
+    code: "04 / PRESENCE",
     icon: Shield,
-    title: "Presence & Read Receipts",
-    desc: "Real-time online dots, typing indicators, quoted replies, edits, and read tick confirmation.",
+    title: "Live Status & Receipts",
+    desc: "Real-time online presence, typing indicators, quoted replies, edits, and read ticks.",
   },
 ];
 
@@ -32,22 +32,22 @@ export default function LandingPage({ onLaunchApp, onOpenAuth, onGetStarted }) {
   const { isLight, toggleTheme } = useTheme();
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--bg-canvas)] bg-bento-ambient text-[var(--text-primary)] flex flex-col transition-colors duration-200">
+    <div className="min-h-[100dvh] bg-[var(--canvas)] bg-quartz-beams text-[var(--text-primary)] flex flex-col transition-colors duration-200">
       <div className="p-3 sm:p-4 max-w-7xl w-full mx-auto">
-        <header className="h-14 glass-panel glass-border-top px-4 sm:px-5 flex items-center justify-between gap-3 sticky top-3 z-20">
+        <header className="h-14 quartz-panel quartz-chamfer rounded-xl px-4 sm:px-5 flex items-center justify-between gap-3 sticky top-3 z-20">
           <div className="flex items-center gap-2.5">
-            <span className="w-3 h-3 rounded-full border-2 border-[var(--accent-gold)] shadow-[0_0_10px_var(--accent-gold)]" />
-            <span className="font-display text-2xl tracking-tight">LUMIO</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-online)]" />
+            <span className="text-lg font-semibold tracking-tight">LUMIO</span>
           </div>
 
           <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[var(--text-secondary)]">
-            <a href="#features" className="hover:text-[var(--accent-gold)] transition">
+            <a href="#features" className="hover:text-[var(--text-primary)] transition">
               Architecture
             </a>
-            <a href="#features" className="hover:text-[var(--accent-gold)] transition">
-              Flow Stage
+            <a href="#features" className="hover:text-[var(--text-primary)] transition">
+              Messaging
             </a>
-            <a href="#features" className="hover:text-[var(--accent-gold)] transition">
+            <a href="#features" className="hover:text-[var(--text-primary)] transition">
               Security
             </a>
           </nav>
@@ -56,24 +56,24 @@ export default function LandingPage({ onLaunchApp, onOpenAuth, onGetStarted }) {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={isLight ? "Switch to Spatial Obsidian Dark" : "Switch to Alabaster Warm Light"}
-              className="p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)] transition cursor-pointer"
+              aria-label={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
+              className="p-2 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
             >
               {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
             <button
               type="button"
               onClick={onOpenAuth}
-              className="text-xs font-medium px-3 py-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+              className="text-xs font-medium px-3 py-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
             >
               Sign In
             </button>
             <button
               type="button"
               onClick={onLaunchApp}
-              className="px-4 py-2 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-[var(--accent-on-gold)] text-xs font-semibold transition cursor-pointer"
+              className="px-4 py-2 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] text-xs font-semibold transition cursor-pointer"
             >
-              Launch App
+              Open Workspace
             </button>
           </div>
         </header>
@@ -81,109 +81,112 @@ export default function LandingPage({ onLaunchApp, onOpenAuth, onGetStarted }) {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 lg:py-16">
         <div className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-gold)]" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--accent-gold)] font-semibold">
-              Spatial Obsidian &amp; Champagne Gold
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] mb-6">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-online)]" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)] font-medium">
+              REAL-TIME WORKSPACE MESSAGING
             </span>
           </div>
 
-          <h1 className="font-display text-5xl sm:text-7xl font-normal tracking-tight leading-[1.03] text-[var(--text-primary)]">
-            Real-time messaging, sculpted in obsidian and gold.
+          <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.06] text-[var(--text-primary)]">
+            Architectural clarity for real-time messaging.
           </h1>
           <p className="mt-5 text-base sm:text-lg text-[var(--text-secondary)] max-w-xl leading-relaxed">
-            Chronological flow streams, instant Socket.IO rooms, verified contact dossiers, and validated Cloudinary attachments on a calm spatial bento stage.
+            Direct chats, verified group rooms, optimistic Socket.IO sync, and validated Cloudinary media inside a calm black quartz interface.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={onGetStarted || onOpenAuth}
-              className="px-6 py-3 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-[var(--accent-on-gold)] text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer shadow-[0_0_24px_var(--accent-gold-glow)]"
+              className="px-6 py-3 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
             >
-              Get Started <ArrowRight className="w-4 h-4" />
+              <span>Get Started</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={onLaunchApp}
-              className="px-6 py-3 rounded-xl glass-panel hover:border-[var(--border-gold-soft)] text-[var(--text-primary)] text-sm font-medium transition cursor-pointer"
+              className="px-6 py-3 rounded-lg quartz-panel hover:bg-[var(--hover-surface)] text-[var(--text-primary)] text-sm font-medium transition cursor-pointer"
             >
-              Open Workspace
+              Launch Workspace
             </button>
           </div>
         </div>
 
-        {/* Spatial Architecture Preview Bento Frame */}
+        {/* Faceted Architectural Preview */}
         <div className="mt-14 grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="glass-panel glass-border-top p-5 space-y-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--accent-gold)]">
-              ACTIVE FLOWS
+          <div className="quartz-panel rounded-xl p-5 space-y-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+              CHATS
             </p>
-            <div className="p-3 rounded-xl border glass-active-glow flex items-center justify-between">
+            <div className="p-3 rounded-lg quartz-facet bg-[var(--hover-surface)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[var(--text-primary)]">Direct Workspace</p>
-                <p className="font-mono text-[10px] text-[var(--accent-gold)] mt-0.5">
-                  ONLINE • REAL-TIME SYNC
+                <p className="text-xs font-semibold text-[var(--text-primary)]">Direct Chat</p>
+                <p className="font-mono text-[10px] text-[var(--status-online)] mt-0.5">
+                  ONLINE • SYNCED
                 </p>
               </div>
-              <span className="w-2 h-2 rounded-full bg-[var(--status-online)] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[var(--status-online)]" />
             </div>
-            <div className="p-3 rounded-xl border border-[var(--border-specular)] bg-[var(--bg-elevated)]/45">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">Group Channels</p>
+            <div className="p-3 rounded-lg bg-[var(--elevated)] border border-[var(--bevel-bottom)]">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">Group Rooms</p>
               <p className="font-mono text-[10px] text-[var(--text-secondary)] mt-0.5">
-                ADMIN &amp; MEMBER CONTROLS
+                ADMIN &amp; MEMBER ROLES
               </p>
             </div>
           </div>
 
-          <div className="lg:col-span-2 glass-panel glass-border-top p-5 space-y-3">
+          <div className="lg:col-span-2 quartz-panel quartz-chamfer rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                CHRONOLOGICAL FLOW STREAM
+                MESSAGE STREAM
               </span>
-              <span className="px-2.5 py-0.5 rounded-full border border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] font-mono text-[10px] text-[var(--accent-gold)]">
-                SOCKET READY
+              <span className="px-2.5 py-0.5 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] font-mono text-[10px] text-[var(--text-primary)]">
+                LIVE SOCKET
               </span>
             </div>
 
-            <div className="rounded-xl border border-[var(--border-specular)] bg-[var(--bg-elevated)]/55 p-3.5 text-xs text-[var(--text-primary)]">
-              Refined left-aligned flow stream removes cramped bubbles so dense technical messages and PDF attachments remain effortless to scan.
+            <div className="max-w-lg rounded-xl bg-[var(--msg-in-bg)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] p-3.5 text-xs text-[var(--text-primary)]">
+              Crisp smoked quartz cards keep technical conversations, quoted replies, and file attachments scannable at speed.
             </div>
 
-            <div className="border-l-[3px] border-l-[var(--accent-gold)] pl-4 pr-4 py-3 bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)]/45 rounded-r-xl rounded-l-sm text-xs text-[var(--text-primary)]">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="px-1.5 py-0.5 rounded bg-[var(--accent-gold-badge)] text-[var(--accent-gold)] font-mono text-[9px] font-semibold">
-                  YOU
-                </span>
-                <CheckCheck className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+            <div className="flex justify-end">
+              <div className="max-w-lg rounded-xl quartz-facet bg-[var(--msg-out-bg)] border-t border-l border-[var(--msg-out-bevel)] border-r border-b border-[var(--bevel-bottom)] p-3.5 text-xs text-[var(--text-primary)]">
+                <p>
+                  0ms optimistic composition reconciled in-place via MongoDB-persisted Socket.IO delivery.
+                </p>
+                <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                  <span className="font-mono text-[10px] text-[var(--text-secondary)]">LIVE</span>
+                  <CheckCheck className="w-3.5 h-3.5 text-[var(--status-online)]" />
+                </div>
               </div>
-              0ms optimistic composition reconciled in-place via MongoDB-persisted Socket.IO delivery.
             </div>
           </div>
         </div>
 
-        {/* 4-Card Bento Feature Grid */}
+        {/* Feature Grid */}
         <section id="features" className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {FEATURES.map((feat) => {
             const Icon = feat.icon;
             return (
               <div
                 key={feat.code}
-                className="glass-panel glass-border-top p-6 flex flex-col justify-between gap-5 hover:border-[var(--border-gold-soft)] transition"
+                className="quartz-panel rounded-xl p-5 flex flex-col justify-between gap-5 hover:bg-[var(--hover-surface)] transition"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-gold)] font-semibold">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-medium">
                     {feat.code}
                   </span>
-                  <div className="w-8 h-8 rounded-xl bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] text-[var(--text-primary)] flex items-center justify-center">
                     <Icon className="w-4 h-4" />
                   </div>
                 </div>
                 <div>
-                  <h3 className="font-display text-2xl text-[var(--text-primary)]">
+                  <h3 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
                     {feat.title}
                   </h3>
-                  <p className="text-xs text-[var(--text-secondary)] mt-2 leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
                     {feat.desc}
                   </p>
                 </div>

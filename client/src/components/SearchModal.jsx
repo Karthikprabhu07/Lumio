@@ -140,7 +140,7 @@ export default function SearchModal({
     const parts = String(text).split(new RegExp(`(${escaped})`, "gi"));
     return parts.map((part, i) =>
       part.toLowerCase() === q ? (
-        <span key={i} className="text-[var(--accent-gold)] font-semibold">
+        <span key={i} className="text-[var(--text-primary)] underline decoration-[var(--text-secondary)] font-semibold">
           {part}
         </span>
       ) : (
@@ -154,31 +154,31 @@ export default function SearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[var(--backdrop-overlay)] backdrop-blur-sm flex items-start justify-center pt-14 sm:pt-22 px-4"
+      className="fixed inset-0 z-50 bg-[var(--overlay)] backdrop-blur-sm flex items-start justify-center pt-14 sm:pt-22 px-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Search command palette"
-        className="w-full max-w-xl glass-panel glass-border-top overflow-hidden animate-msg-in"
+        aria-label="Search chats, people, or messages"
+        className="w-full max-w-xl quartz-panel quartz-chamfer rounded-xl overflow-hidden animate-msg-in"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Command Input */}
-        <div className="flex items-center gap-3 px-4 h-14 border-b border-[var(--border-specular)]">
-          <Search className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+        {/* Command Input */}
+        <div className="flex items-center gap-3 px-4 h-14 border-b border-[var(--bevel-bottom)]">
+          <Search className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
           <input
             autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search threads, people, or files..."
-            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+            placeholder="Search chats, people, or messages..."
+            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="hidden sm:inline-flex font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-specular)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="hidden sm:inline-flex font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             ESC
           </button>
@@ -192,17 +192,17 @@ export default function SearchModal({
           </button>
         </div>
 
-        {/* Filter Micro-Pills */}
-        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[var(--border-specular)] bg-[var(--bg-elevated)]/45">
+        {/* Filter Bar */}
+        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-[var(--bevel-bottom)] bg-[var(--elevated)]/55">
           {["all", "people", "groups", "messages"].map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setFilter(tab)}
-              className={`px-2.5 py-1 rounded-full font-mono text-[10px] uppercase border transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-mono text-[10px] uppercase transition cursor-pointer ${
                 filter === tab
-                  ? "border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] text-[var(--accent-gold)] font-semibold"
-                  : "border-[var(--border-specular)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  ? "bg-[var(--action-bg)] text-[var(--action-ink)] font-semibold"
+                  : "bg-[var(--panel-solid)] border border-[var(--bevel-bottom)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               {tab}
@@ -211,11 +211,11 @@ export default function SearchModal({
         </div>
 
         {/* Results */}
-        <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-specular)]">
+        <div className="max-h-80 overflow-y-auto divide-y divide-[var(--bevel-bottom)]">
           {matchedConversations.length > 0 && (
             <div className="p-2.5">
               <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 mb-1.5">
-                Active Flows
+                Chats
               </p>
               <div className="space-y-1">
                 {matchedConversations.map((c) => {
@@ -230,16 +230,16 @@ export default function SearchModal({
                         onSelectConversation(c.id);
                         onClose();
                       }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left border transition cursor-pointer group ${
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left border transition cursor-pointer group ${
                         isActive
-                          ? "glass-active-glow"
-                          : "border-transparent hover:bg-[var(--bg-hover)]"
+                          ? "quartz-facet bg-[var(--hover-surface)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)]"
+                          : "border-transparent hover:bg-[var(--hover-surface)]"
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)] shrink-0">
                           {c.type === "group" ? (
-                            <Users className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                            <Users className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                           ) : (
                             c.initials
                           )}
@@ -253,7 +253,7 @@ export default function SearchModal({
                           </p>
                         </div>
                       </div>
-                      <span className="flex items-center gap-1 font-mono text-[10px] text-[var(--text-secondary)] group-hover:text-[var(--accent-gold)] uppercase">
+                      <span className="flex items-center gap-1 font-mono text-[10px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] uppercase">
                         Open <ArrowRight className="w-3 h-3" />
                       </span>
                     </button>
@@ -266,12 +266,15 @@ export default function SearchModal({
           {newPeopleResults.length > 0 && (
             <div className="p-2.5">
               <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 mb-1.5">
-                Directory People
+                People
               </p>
               <div className="space-y-1">
                 {newPeopleResults.map((person) => {
                   const idx = runningIdx++;
                   const isActive = idx === activeIndex;
+                  const online = hasPresenceSnapshot
+                    ? onlineUserIds.has(person.id)
+                    : person.presence === "online";
                   return (
                     <button
                       key={person.id}
@@ -281,19 +284,21 @@ export default function SearchModal({
                         await onStartPrivateChat?.(person.id);
                         onClose();
                       }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left border transition cursor-pointer group ${
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left border transition cursor-pointer group ${
                         isActive
-                          ? "glass-active-glow"
-                          : "border-transparent hover:bg-[var(--bg-hover)]"
+                          ? "quartz-facet bg-[var(--hover-surface)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)]"
+                          : "border-transparent hover:bg-[var(--hover-surface)]"
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0">
+                        <div
+                          className={`relative w-8 h-8 rounded-full bg-[var(--elevated)] border flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)] shrink-0 ${
+                            online ? "border-[var(--status-online)]" : "border-[var(--bevel-top)]"
+                          }`}
+                        >
                           {person.initials}
-                          {(hasPresenceSnapshot
-                            ? onlineUserIds.has(person.id)
-                            : person.presence === "online") && (
-                            <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-card-solid)]" />
+                          {online && (
+                            <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--status-online)] border border-[var(--panel-solid)]" />
                           )}
                         </div>
                         <div className="truncate">
@@ -305,8 +310,8 @@ export default function SearchModal({
                           </p>
                         </div>
                       </div>
-                      <span className="flex items-center gap-1 font-mono text-[10px] text-[var(--accent-gold)] uppercase">
-                        Start Flow <ArrowRight className="w-3 h-3" />
+                      <span className="flex items-center gap-1 font-mono text-[10px] text-[var(--text-primary)] uppercase">
+                        New Chat <ArrowRight className="w-3 h-3" />
                       </span>
                     </button>
                   );
@@ -333,14 +338,14 @@ export default function SearchModal({
                         onSelectConversation(m.convId);
                         onClose();
                       }}
-                      className={`w-full flex items-start justify-between gap-3 px-3 py-2 rounded-xl text-left border transition cursor-pointer ${
+                      className={`w-full flex items-start justify-between gap-3 px-3 py-2 rounded-lg text-left border transition cursor-pointer ${
                         isActive
-                          ? "glass-active-glow"
-                          : "border-transparent hover:bg-[var(--bg-hover)]"
+                          ? "quartz-facet bg-[var(--hover-surface)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)]"
+                          : "border-transparent hover:bg-[var(--hover-surface)]"
                       }`}
                     >
                       <div className="flex items-start gap-2.5 min-w-0">
-                        <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-gold)] mt-1 shrink-0" />
+                        <MessageSquare className="w-3.5 h-3.5 text-[var(--text-secondary)] mt-1 shrink-0" />
                         <div className="min-w-0">
                           <p className="text-xs font-medium text-[var(--text-primary)]">
                             {m.senderName}{" "}
@@ -365,34 +370,34 @@ export default function SearchModal({
 
           {!hasAnyResults && (
             <p className="p-10 text-center text-xs font-mono uppercase text-[var(--text-secondary)]">
-              {loading ? "Searching..." : "No matching records found"}
+              {loading ? "Searching..." : "No matching results"}
             </p>
           )}
         </div>
 
-        {/* Keycap Shortcuts */}
-        <div className="hidden sm:flex items-center justify-between px-4 py-2 border-t border-[var(--border-specular)] bg-[var(--bg-elevated)]/45 font-mono text-[10px] text-[var(--text-secondary)]">
+        {/* Keyboard Shortcut Bar */}
+        <div className="hidden sm:flex items-center justify-between px-4 py-2 border-t border-[var(--bevel-bottom)] bg-[var(--elevated)]/55 font-mono text-[10px] text-[var(--text-secondary)]">
           <div className="flex items-center gap-4">
             <span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] mr-1">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--panel-solid)] border border-[var(--bevel-top)] mr-1">
                 ↑↓
               </kbd>
               Navigate
             </span>
             <span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] mr-1">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--panel-solid)] border border-[var(--bevel-top)] mr-1">
                 ↵
               </kbd>
               Open
             </span>
             <span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] mr-1">
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--panel-solid)] border border-[var(--bevel-top)] mr-1">
                 ESC
               </kbd>
               Close
             </span>
           </div>
-          <span className="uppercase text-[var(--accent-gold)]">LUMIO COMMAND</span>
+          <span className="uppercase text-[var(--text-primary)]">LUMIO SEARCH</span>
         </div>
       </div>
     </div>

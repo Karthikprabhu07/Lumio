@@ -1,4 +1,4 @@
-import { MessageSquare, Users, Search, User, Plus } from "lucide-react";
+import { MessageSquare, Users, Search, Settings, Plus } from "lucide-react";
 
 export default function MobileBottomNav({
   activeTab,
@@ -9,28 +9,28 @@ export default function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden mx-3 mb-[max(0.5rem,env(safe-area-inset-bottom))] mt-1.5 h-16 rounded-2xl glass-panel glass-border-top px-3 flex items-center justify-around shrink-0 z-20"
+      className="md:hidden mx-3 mb-[max(0.5rem,env(safe-area-inset-bottom))] mt-1.5 h-15 rounded-xl quartz-panel px-2.5 flex items-center justify-around shrink-0 z-20"
     >
       <button
         type="button"
         onClick={() => onTabChange("inbox")}
-        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+        className={`px-3 py-1.5 rounded-lg flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer border-t border-l border-r border-b ${
           activeTab === "inbox"
-            ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] font-semibold"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            ? "bg-[var(--elevated)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] text-[var(--text-primary)] font-semibold"
+            : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         }`}
       >
         <MessageSquare className="w-4 h-4" />
-        <span>Threads</span>
+        <span>Chats</span>
       </button>
 
       <button
         type="button"
         onClick={() => onTabChange("groups")}
-        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+        className={`px-3 py-1.5 rounded-lg flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer border-t border-l border-r border-b ${
           activeTab === "groups"
-            ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] font-semibold"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            ? "bg-[var(--elevated)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] text-[var(--text-primary)] font-semibold"
+            : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         }`}
       >
         <Users className="w-4 h-4" />
@@ -40,8 +40,8 @@ export default function MobileBottomNav({
       <button
         type="button"
         onClick={onNewChat}
-        aria-label="New thread"
-        className="w-11 h-11 rounded-2xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-[var(--accent-on-gold)] flex items-center justify-center shadow-[0_0_20px_var(--accent-gold-glow)] active:scale-95 transition cursor-pointer"
+        aria-label="New chat"
+        className="w-10 h-10 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] flex items-center justify-center active:scale-95 transition cursor-pointer"
       >
         <Plus className="w-5 h-5" />
       </button>
@@ -49,7 +49,7 @@ export default function MobileBottomNav({
       <button
         type="button"
         onClick={onOpenSearch}
-        className="px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+        className="px-3 py-1.5 rounded-lg border border-transparent flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
       >
         <Search className="w-4 h-4" />
         <span>Search</span>
@@ -58,13 +58,13 @@ export default function MobileBottomNav({
       <button
         type="button"
         onClick={() => onTabChange("settings")}
-        className={`px-3 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer ${
+        className={`px-3 py-1.5 rounded-lg flex flex-col items-center gap-0.5 text-[10px] font-mono uppercase transition cursor-pointer border-t border-l border-r border-b ${
           activeTab === "settings"
-            ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] font-semibold"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            ? "bg-[var(--elevated)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] text-[var(--text-primary)] font-semibold"
+            : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         }`}
       >
-        <User className="w-4 h-4" />
+        <Settings className="w-4 h-4" />
         <span>Settings</span>
       </button>
     </nav>

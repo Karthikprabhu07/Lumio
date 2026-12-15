@@ -190,7 +190,7 @@ export default function MessageComposer({
   const canSend = Boolean(text.trim() || (selectedFile && !editingMessage)) && !sending;
 
   return (
-    <div className="mx-3 sm:mx-4 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-1 shrink-0">
+    <div className="mx-3 sm:mx-4 mb-[max(0.85rem,env(safe-area-inset-bottom))] mt-1 shrink-0">
       <input
         ref={fileInputRef}
         type="file"
@@ -209,10 +209,10 @@ export default function MessageComposer({
       {error && (
         <div
           role="alert"
-          className="mb-2 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--status-unread)]/60 text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 animate-msg-in"
+          className="mb-2 px-3.5 py-2 rounded-xl bg-[var(--elevated)] border border-[var(--status-danger)]/60 text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 animate-msg-in"
         >
           <span>
-            <span className="font-mono text-[10px] uppercase text-[var(--status-unread)] mr-2">
+            <span className="font-mono text-[10px] uppercase text-[var(--status-danger)] mr-2">
               ERR
             </span>
             {error}
@@ -228,18 +228,18 @@ export default function MessageComposer({
         </div>
       )}
 
-      {/* Detached Floating Glass Capsule */}
-      <div className="rounded-2xl glass-panel border-[var(--border-gold-top)] focus-within:border-[var(--border-gold-soft)] transition-all overflow-hidden">
+      {/* Docked Smoked Quartz Composer */}
+      <div className="rounded-xl quartz-panel focus-within:border-t-[var(--text-secondary)] transition-colors overflow-hidden">
         {sending && selectedFile && (
-          <div className="h-[2px] w-full bg-[var(--accent-gold)] animate-pulse" />
+          <div className="h-[2px] w-full bg-[var(--action-bg)] animate-pulse" />
         )}
 
         {(replyingTo || editingMessage) && (
-          <div className="px-3.5 py-2 bg-[var(--accent-gold-tint)] border-b border-[var(--border-specular)] border-l-2 border-l-[var(--accent-gold)] flex items-center justify-between gap-3 animate-msg-in">
+          <div className="px-3.5 py-2 bg-[var(--elevated)] border-b border-[var(--bevel-bottom)] border-l-2 border-l-[var(--action-bg)] flex items-center justify-between gap-3 animate-msg-in">
             <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase text-[var(--accent-gold)] font-semibold">
+              <p className="font-mono text-[10px] uppercase text-[var(--text-primary)] font-semibold">
                 {editingMessage
-                  ? "Editing Message"
+                  ? "Editing message"
                   : `Replying to ${replyingTo.senderName}`}
               </p>
               <p className="text-xs text-[var(--text-secondary)] truncate">
@@ -263,9 +263,9 @@ export default function MessageComposer({
         )}
 
         {selectedFile && !editingMessage && (
-          <div className="px-3.5 py-2 bg-[var(--bg-elevated)]/70 border-b border-[var(--border-specular)] flex items-center justify-between gap-3 animate-msg-in">
+          <div className="px-3.5 py-2 bg-[var(--elevated)] border-b border-[var(--bevel-bottom)] flex items-center justify-between gap-3 animate-msg-in">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-[var(--accent-gold-badge)] text-[var(--accent-gold)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[var(--panel-solid)] border border-[var(--bevel-top)] text-[var(--text-primary)] flex items-center justify-center shrink-0">
                 {ALLOWED_IMAGE_TYPES.has(selectedFile.type) ? (
                   <Image className="w-3.5 h-3.5" />
                 ) : (
@@ -281,7 +281,7 @@ export default function MessageComposer({
                 </p>
                 <p className="font-mono text-[10px] text-[var(--text-secondary)]">
                   {formatBytes(selectedFile.size)} •{" "}
-                  {sending ? "UPLOADING TO CLOUDINARY..." : "READY TO SEND"}
+                  {sending ? "UPLOADING..." : "READY TO SEND"}
                 </p>
               </div>
             </div>
@@ -298,7 +298,7 @@ export default function MessageComposer({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-2.5 flex items-center gap-2.5">
+        <form onSubmit={handleSubmit} className="p-2.5 flex items-center gap-2">
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
@@ -306,7 +306,7 @@ export default function MessageComposer({
               onClick={() => fileInputRef.current?.click()}
               title="Attach file (max 5 MB)"
               aria-label="Attach file"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-gold)] disabled:opacity-40 transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 transition cursor-pointer"
             >
               <Paperclip className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">+ Attach</span>
@@ -317,7 +317,7 @@ export default function MessageComposer({
               onClick={() => imageInputRef.current?.click()}
               title="Upload image (max 5 MB)"
               aria-label="Upload image"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-gold)] disabled:opacity-40 transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 transition cursor-pointer"
             >
               <Image className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">+ Image</span>
@@ -331,7 +331,7 @@ export default function MessageComposer({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder={`Message ${recipientName}...`}
-            className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] resize-none max-h-32 py-1.5 focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none max-h-32 py-1.5 px-1 focus:outline-none"
           />
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -342,12 +342,12 @@ export default function MessageComposer({
               type="submit"
               disabled={!canSend}
               aria-label="Send message"
-              className="px-3.5 py-2 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] disabled:opacity-35 text-[var(--accent-on-gold)] font-mono text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="px-4 py-2 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] disabled:opacity-35 text-[var(--action-ink)] font-mono text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               {sending ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <span>SEND ↵</span>
+                <span>Send ↵</span>
               )}
             </button>
           </div>

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-display: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -9,122 +9,161 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg-canvas: #07090c;
-  --bg-glass: rgba(15, 19, 26, 0.65);
-  --bg-elevated: rgba(25, 31, 41, 0.75);
-  --bg-hover: rgba(34, 42, 56, 0.82);
-  --bg-card-solid: #0f131a;
-
-  --border-specular: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --border-gold-top: rgba(229, 184, 105, 0.18);
-  --border-gold-soft: rgba(229, 184, 105, 0.3);
+  --canvas: #060709;
+  --panel: rgba(14, 16, 20, 0.78);
+  --panel-solid: #0e1014;
+  --elevated: rgba(24, 27, 33, 0.85);
+  --hover-surface: rgba(34, 38, 46, 0.9);
+  --bevel-top: rgba(255, 255, 255, 0.16);
+  --bevel-bottom: rgba(255, 255, 255, 0.05);
+  --msg-in-bg: rgba(20, 23, 28, 0.88);
+  --msg-out-bg: rgba(36, 40, 48, 0.92);
+  --msg-out-bevel: rgba(255, 255, 255, 0.18);
+  --quote-bg: rgba(10, 12, 16, 0.55);
 
   --text-primary: #f4f5f7;
-  --text-secondary: #94a1b2;
-  --text-muted: #647084;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
 
-  --accent-gold: #e5b869;
-  --accent-gold-hover: #d4af37;
-  --accent-gold-tint: rgba(229, 184, 105, 0.06);
-  --accent-gold-badge: rgba(229, 184, 105, 0.14);
-  --accent-gold-glow: rgba(229, 184, 105, 0.12);
-  --accent-on-gold: #0b0d12;
+  --action-bg: #f4f5f7;
+  --action-hover: #e2e5e9;
+  --action-ink: #060709;
 
-  --status-online: #22c55e;
-  --status-unread: #fb7185;
-  --status-unread-soft: rgba(251, 113, 133, 0.14);
+  --status-online: #10b981;
+  --status-danger: #ef4444;
+  --status-danger-soft: rgba(239, 68, 68, 0.14);
 
-  --panel-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.78);
-  --backdrop-overlay: rgba(4, 6, 10, 0.74);
-  --scrollbar-thumb: rgba(255, 255, 255, 0.12);
-  --scrollbar-thumb-hover: rgba(229, 184, 105, 0.35);
-  --shimmer-base: rgba(25, 31, 41, 0.6);
-  --shimmer-highlight: rgba(42, 50, 65, 0.85);
+  --panel-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  --overlay: rgba(6, 7, 9, 0.76);
+  --beam-tint: rgba(255, 255, 255, 0.045);
+  --beam-secondary: rgba(156, 163, 175, 0.03);
+  --facet-highlight: rgba(255, 255, 255, 0.06);
+  --facet-mid: rgba(255, 255, 255, 0.01);
+  --facet-shadow: rgba(0, 0, 0, 0.2);
+
+  --focus-ring: rgba(244, 245, 247, 0.5);
+  --selection-bg: rgba(244, 245, 247, 0.22);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+  --shimmer-base: rgba(24, 27, 33, 0.8);
+  --shimmer-highlight: rgba(42, 46, 56, 0.92);
+
+  /* Compatibility aliases for untouched ProtectedRoute wrapper */
+  --bg-canvas: var(--canvas);
+  --accent-gold: var(--text-secondary);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg-canvas: #f5f3ed;
-  --bg-glass: rgba(255, 255, 255, 0.75);
-  --bg-elevated: rgba(246, 243, 235, 0.88);
-  --bg-hover: rgba(235, 230, 217, 0.9);
-  --bg-card-solid: #ffffff;
+  --canvas: #eceef2;
+  --panel: rgba(255, 255, 255, 0.82);
+  --panel-solid: #ffffff;
+  --elevated: #ffffff;
+  --hover-surface: rgba(241, 243, 247, 0.95);
+  --bevel-top: rgba(255, 255, 255, 0.9);
+  --bevel-bottom: rgba(15, 23, 42, 0.1);
+  --msg-in-bg: rgba(255, 255, 255, 0.92);
+  --msg-out-bg: rgba(226, 230, 238, 0.92);
+  --msg-out-bevel: rgba(15, 23, 42, 0.14);
+  --quote-bg: rgba(236, 238, 242, 0.72);
 
-  --border-specular: rgba(30, 35, 45, 0.08);
-  --border-strong: rgba(30, 35, 45, 0.16);
-  --border-gold-top: rgba(184, 139, 56, 0.24);
-  --border-gold-soft: rgba(184, 139, 56, 0.36);
+  --text-primary: #0b0d12;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
 
-  --text-primary: #0f141c;
-  --text-secondary: #596475;
-  --text-muted: #8a94a6;
+  --action-bg: #0b0d12;
+  --action-hover: #1f2430;
+  --action-ink: #ffffff;
 
-  --accent-gold: #b88b38;
-  --accent-gold-hover: #9f7529;
-  --accent-gold-tint: rgba(184, 139, 56, 0.08);
-  --accent-gold-badge: rgba(184, 139, 56, 0.14);
-  --accent-gold-glow: rgba(184, 139, 56, 0.14);
-  --accent-on-gold: #ffffff;
+  --status-online: #10b981;
+  --status-danger: #ef4444;
+  --status-danger-soft: rgba(239, 68, 68, 0.12);
 
-  --status-online: #16a34a;
-  --status-unread: #e11d48;
-  --status-unread-soft: rgba(225, 29, 72, 0.12);
+  --panel-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+  --overlay: rgba(11, 13, 18, 0.36);
+  --beam-tint: rgba(255, 255, 255, 0.55);
+  --beam-secondary: rgba(15, 23, 42, 0.03);
+  --facet-highlight: rgba(255, 255, 255, 0.7);
+  --facet-mid: rgba(255, 255, 255, 0.15);
+  --facet-shadow: rgba(15, 23, 42, 0.04);
 
-  --panel-shadow: 0 18px 40px -20px rgba(15, 20, 28, 0.14);
-  --backdrop-overlay: rgba(15, 20, 28, 0.38);
-  --scrollbar-thumb: rgba(30, 35, 45, 0.16);
-  --scrollbar-thumb-hover: rgba(184, 139, 56, 0.42);
-  --shimmer-base: rgba(232, 227, 216, 0.8);
-  --shimmer-highlight: rgba(248, 246, 240, 0.95);
+  --focus-ring: rgba(11, 13, 18, 0.45);
+  --selection-bg: rgba(11, 13, 18, 0.16);
+  --scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.32);
+  --shimmer-base: rgba(226, 230, 238, 0.85);
+  --shimmer-highlight: rgba(247, 248, 251, 0.96);
+
+  /* Compatibility aliases for untouched ProtectedRoute wrapper */
+  --bg-canvas: var(--canvas);
+  --accent-gold: var(--text-secondary);
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: var(--bg-canvas);
+    background-color: var(--canvas);
     color: var(--text-primary);
-    transition: background-color 200ms ease, color 200ms ease;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   ::selection {
-    background-color: var(--accent-gold-badge);
+    background-color: var(--selection-bg);
     color: var(--text-primary);
   }
-}
 
-.font-display {
-  font-family: var(--font-display);
+  *:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
-  .glass-panel {
+  .quartz-panel {
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
-    background-color: var(--bg-glass);
-    border: 1px solid var(--border-specular);
+    background-color: var(--panel);
+    border-top: 1px solid var(--bevel-top);
+    border-left: 1px solid var(--bevel-top);
+    border-right: 1px solid var(--bevel-bottom);
+    border-bottom: 1px solid var(--bevel-bottom);
     box-shadow: var(--panel-shadow);
-    border-radius: 1rem;
   }
 
-  .glass-border-top {
-    border-top: 1px solid var(--border-gold-top);
+  @supports not (backdrop-filter: blur(1px)) {
+    .quartz-panel {
+      background-color: var(--panel-solid);
+    }
   }
 
-  .glass-active-glow {
-    box-shadow: 0 0 20px var(--accent-gold-glow);
-    border-color: var(--border-gold-soft);
-    background-color: var(--accent-gold-tint);
+  .quartz-facet {
+    background-image: linear-gradient(
+      135deg,
+      var(--facet-highlight) 0%,
+      var(--facet-mid) 45%,
+      var(--facet-shadow) 100%
+    );
+  }
+
+  .quartz-chamfer {
+    clip-path: polygon(
+      10px 0,
+      calc(100% - 10px) 0,
+      100% 10px,
+      100% calc(100% - 10px),
+      calc(100% - 10px) 100%,
+      10px 100%,
+      0 calc(100% - 10px),
+      0 10px
+    );
   }
 }
 
-.bg-bento-ambient {
-  background-image: radial-gradient(
-    ellipse 70% 45% at 50% -12%,
-    var(--accent-gold-tint),
-    transparent 72%
-  );
+.bg-quartz-beams {
+  background-image:
+    radial-gradient(ellipse 65% 40% at 15% -10%, var(--beam-tint), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 85% 110%, var(--beam-secondary), transparent 70%);
 }
 
 @keyframes msgIn {
@@ -139,10 +178,10 @@
 }
 
 .animate-msg-in {
-  animation: msgIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: msgIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes typingBounce {
+@keyframes typingPulse {
   0%,
   60%,
   100% {
@@ -156,22 +195,7 @@
 }
 
 .animate-typing-dot {
-  animation: typingBounce 1.2s infinite ease-in-out;
-}
-
-@keyframes waveBar {
-  0%,
-  100% {
-    transform: scaleY(0.45);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-.animate-wave-bar {
-  transform-origin: bottom;
-  animation: waveBar 1.1s ease-in-out infinite;
+  animation: typingPulse 1.2s infinite ease-in-out;
 }
 
 @keyframes shimmer {
@@ -205,7 +229,7 @@
 
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
-  border-radius: 9999px;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {

@@ -148,53 +148,70 @@ export default function InfoPanel({
     <>
       <div
         onClick={onClose}
-        className="xl:hidden fixed inset-0 bg-[var(--backdrop-overlay)] backdrop-blur-sm z-30"
+        className="xl:hidden fixed inset-0 bg-[var(--overlay)] backdrop-blur-sm z-30"
       />
 
-      <aside className="fixed xl:static right-0 top-0 bottom-0 z-40 w-[280px] p-3 xl:p-0 bg-[var(--bg-canvas)]/95 xl:bg-transparent backdrop-blur-xl xl:backdrop-blur-none border-l xl:border-l-0 border-[var(--border-specular)] flex flex-col gap-3 h-full overflow-y-auto shrink-0">
-        {/* Card 1: Contact Profile / Group Directory */}
-        <div className="glass-panel glass-border-top p-4 shrink-0">
-          <div className="flex items-center justify-between mb-3.5">
+      <aside className="fixed xl:static right-0 top-0 bottom-0 z-40 w-[280px] p-3 xl:p-0 bg-[var(--canvas)]/95 xl:bg-transparent backdrop-blur-xl xl:backdrop-blur-none border-l xl:border-l-0 border-[var(--bevel-bottom)] flex flex-col gap-3 h-full overflow-y-auto shrink-0">
+        {/* Card 1: Profile / Group Members */}
+        <div className="quartz-panel rounded-xl p-4 shrink-0">
+          <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-[var(--bevel-bottom)]">
             <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-              {isGroup ? "GROUP DOSSIER" : "CONTACT DOSSIER"}
+              {isGroup ? "GROUP INFO" : "CHAT INFO"}
             </span>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close panel"
-              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
+              aria-label="Close info panel"
+              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <div className="flex flex-col items-center text-center">
-            <div className="relative w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-gold-soft)] flex items-center justify-center font-display text-2xl text-[var(--text-primary)]">
-              {conversation.initials}
+            <div className="relative">
+              {conversation.avatarUrl ? (
+                <img
+                  src={conversation.avatarUrl}
+                  alt={conversation.name}
+                  className={`w-14 h-14 rounded-full object-cover border ${
+                    !isGroup && conversation.online
+                      ? "border-[var(--status-online)]"
+                      : "border-[var(--bevel-top)]"
+                  }`}
+                />
+              ) : (
+                <div
+                  className={`w-14 h-14 rounded-full bg-[var(--elevated)] border flex items-center justify-center font-mono text-lg font-semibold text-[var(--text-primary)] ${
+                    !isGroup && conversation.online
+                      ? "border-[var(--status-online)]"
+                      : "border-[var(--bevel-top)]"
+                  }`}
+                >
+                  {conversation.initials}
+                </div>
+              )}
               {!isGroup && conversation.online && (
-                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-card-solid)]" />
+                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[var(--status-online)] border-2 border-[var(--panel-solid)]" />
               )}
             </div>
 
             <h3
               title={conversation.name}
-              className="mt-3 font-display text-2xl leading-tight text-[var(--text-primary)] max-w-full truncate"
+              className="mt-3 text-lg font-semibold tracking-tight text-[var(--text-primary)] max-w-full truncate"
             >
               {conversation.name}
             </h3>
 
-            <span
-              className={`mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-mono text-[9px] uppercase tracking-wider ${
-                !isGroup && conversation.online
-                  ? "border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] text-[var(--accent-gold)]"
-                  : "border-[var(--border-specular)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-              }`}
-            >
+            <span className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] font-mono text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
+              {!isGroup && conversation.online && (
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-online)]" />
+              )}
               {isGroup
                 ? `GROUP • ${conversation.members?.length || 0} MEMBERS`
                 : conversation.online
-                  ? "ONLINE • DIRECT"
-                  : "OFFLINE • DIRECT"}
+                  ? "ONLINE"
+                  : "OFFLINE"}
             </span>
 
             {conversation.handle && (
@@ -211,7 +228,7 @@ export default function InfoPanel({
           </div>
 
           {actionError && (
-            <p className="mt-3 text-left font-mono text-[10px] text-[var(--status-unread)] bg-[var(--status-unread-soft)] border border-[var(--status-unread)]/40 rounded-xl px-2.5 py-2">
+            <p className="mt-3 text-left font-mono text-[10px] text-[var(--status-danger)] bg-[var(--status-danger-soft)] border border-[var(--status-danger)]/40 rounded-lg px-2.5 py-2">
               {actionError}
             </p>
           )}
@@ -221,10 +238,10 @@ export default function InfoPanel({
               <button
                 type="button"
                 onClick={() => setAddingMember((prev) => !prev)}
-                className="mt-4 w-full py-2 rounded-xl border border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] hover:bg-[var(--accent-gold-badge)] text-[var(--accent-gold)] text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
+                className="mt-4 w-full py-2 rounded-lg quartz-chamfer bg-[var(--action-bg)] hover:bg-[var(--action-hover)] text-[var(--action-ink)] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
               >
                 <Plus className="w-3.5 h-3.5" />
-                {addingMember ? "Close Picker" : "Add Member"}
+                <span>{addingMember ? "Close Picker" : "Add Member"}</span>
               </button>
             )
           ) : (
@@ -232,14 +249,14 @@ export default function InfoPanel({
               <button
                 type="button"
                 onClick={() => onToggleMute?.(conversation.id)}
-                className={`py-2 rounded-xl border flex flex-col items-center gap-1 text-[10px] font-mono uppercase cursor-pointer transition ${
+                className={`py-2 rounded-lg border-t border-l border-r border-b flex flex-col items-center gap-1 text-[10px] font-mono uppercase cursor-pointer transition ${
                   conversation.muted
-                    ? "bg-[var(--accent-gold-tint)] border-[var(--border-gold-soft)] text-[var(--accent-gold)]"
-                    : "bg-[var(--bg-elevated)]/70 border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--action-bg)] border-[var(--action-bg)] text-[var(--action-ink)] font-semibold"
+                    : "bg-[var(--elevated)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {conversation.muted ? (
-                  <Volume2 className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                  <Volume2 className="w-3.5 h-3.5" />
                 ) : (
                   <VolumeX className="w-3.5 h-3.5" />
                 )}
@@ -249,7 +266,7 @@ export default function InfoPanel({
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="py-2 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+                className="py-2 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Search</span>
@@ -261,7 +278,7 @@ export default function InfoPanel({
                   const el = document.getElementById("lumio-shared-media");
                   el?.scrollIntoView({ behavior: "smooth" });
                 }}
-                className="py-2 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
+                className="py-2 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex flex-col items-center gap-1 text-[10px] font-mono uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition"
               >
                 <Image className="w-3.5 h-3.5" />
                 <span>Media</span>
@@ -270,15 +287,15 @@ export default function InfoPanel({
           )}
 
           {isGroup && addingMember && (
-            <div className="mt-3 text-left space-y-2 p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)]">
+            <div className="mt-3 text-left space-y-2 p-2.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)]">
               <input
                 type="text"
                 value={memberQuery}
                 onChange={(e) => setMemberQuery(e.target.value)}
                 placeholder="Search user to add..."
-                className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                className="w-full h-8 px-2.5 rounded-lg bg-[var(--canvas)]/70 border border-[var(--bevel-bottom)] focus:border-[var(--bevel-top)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
               />
-              <div className="max-h-36 overflow-y-auto divide-y divide-[var(--border-specular)]">
+              <div className="max-h-36 overflow-y-auto divide-y divide-[var(--bevel-bottom)]">
                 {loadingCandidates ? (
                   <p className="py-3 text-center font-mono text-[10px] uppercase text-[var(--text-secondary)]">
                     Searching...
@@ -294,7 +311,7 @@ export default function InfoPanel({
                       type="button"
                       disabled={busy}
                       onClick={() => handleAddMember(candidate.id)}
-                      className="w-full py-2 px-1.5 flex items-center justify-between gap-2 hover:bg-[var(--bg-hover)] rounded-lg text-left cursor-pointer"
+                      className="w-full py-2 px-1.5 flex items-center justify-between gap-2 hover:bg-[var(--hover-surface)] rounded-lg text-left cursor-pointer"
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-[var(--text-primary)] truncate">
@@ -304,7 +321,7 @@ export default function InfoPanel({
                           {candidate.handle}
                         </p>
                       </div>
-                      <Plus className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
+                      <Plus className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
                     </button>
                   ))
                 )}
@@ -313,7 +330,7 @@ export default function InfoPanel({
           )}
 
           {isGroup && conversation.members && (
-            <div className="mt-4 pt-3.5 border-t border-[var(--border-specular)] space-y-2.5">
+            <div className="mt-4 pt-3.5 border-t border-[var(--bevel-bottom)] space-y-2.5">
               <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)]">
                 Members ({String(conversation.members.length).padStart(2, "0")})
               </p>
@@ -325,10 +342,10 @@ export default function InfoPanel({
                     <div key={member.id} className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative w-7 h-7 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-specular)] flex items-center justify-center font-mono text-[10px] font-semibold text-[var(--text-primary)] shrink-0">
+                          <div className="relative w-7 h-7 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-[10px] font-medium text-[var(--text-primary)] shrink-0">
                             {member.initials}
                             {member.online && (
-                              <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-card-solid)]" />
+                              <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--status-online)] border border-[var(--panel-solid)]" />
                             )}
                           </div>
                           <div className="min-w-0">
@@ -344,7 +361,7 @@ export default function InfoPanel({
 
                         <div className="flex items-center gap-1 shrink-0">
                           {member.isAdmin && (
-                            <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded border border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] text-[var(--accent-gold)]">
+                            <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-[var(--elevated)] border border-[var(--bevel-top)] text-[var(--text-primary)]">
                               Admin
                             </span>
                           )}
@@ -357,7 +374,7 @@ export default function InfoPanel({
                                 )
                               }
                               aria-label={`Manage ${member.name}`}
-                              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] cursor-pointer"
                             >
                               <MoreHorizontal className="w-3.5 h-3.5" />
                             </button>
@@ -366,21 +383,21 @@ export default function InfoPanel({
                       </div>
 
                       {isAdmin && !isMe && menuOpen && (
-                        <div className="ml-9 p-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] flex flex-col gap-1">
+                        <div className="ml-9 p-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] flex flex-col gap-1">
                           <button
                             type="button"
                             disabled={busy}
                             onClick={() => handleToggleAdmin(member)}
-                            className="w-full px-2 py-1 rounded-lg text-left text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] inline-flex items-center gap-1.5 cursor-pointer"
+                            className="w-full px-2 py-1 rounded text-left text-[11px] text-[var(--text-primary)] hover:bg-[var(--hover-surface)] inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Shield className="w-3 h-3 text-[var(--accent-gold)]" />
+                            <Shield className="w-3 h-3 text-[var(--text-secondary)]" />
                             {member.isAdmin ? "Dismiss Admin" : "Make Admin"}
                           </button>
                           <button
                             type="button"
                             disabled={busy}
                             onClick={() => handleRemoveMember(member.id)}
-                            className="w-full px-2 py-1 rounded-lg text-left text-[11px] text-[var(--status-unread)] hover:bg-[var(--status-unread-soft)] inline-flex items-center gap-1.5 cursor-pointer"
+                            className="w-full px-2 py-1 rounded text-left text-[11px] text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)] inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <UserMinus className="w-3 h-3" />
                             Remove
@@ -395,9 +412,9 @@ export default function InfoPanel({
           )}
         </div>
 
-        {/* Card 2: Assets (Shared Media 2x2 Grid & Unclipped Files) */}
-        <div id="lumio-shared-media" className="glass-panel glass-border-top p-4 space-y-3 shrink-0">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+        {/* Card 2: Shared Media & Files */}
+        <div id="lumio-shared-media" className="quartz-panel rounded-xl p-4 space-y-3 shrink-0">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)] pb-2 border-b border-[var(--bevel-bottom)]">
             SHARED MEDIA &amp; FILES
           </p>
 
@@ -417,7 +434,7 @@ export default function InfoPanel({
                         target="_blank"
                         rel="noopener noreferrer"
                         title={media.label}
-                        className="aspect-square rounded-xl border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] overflow-hidden bg-[var(--bg-elevated)] block transition group"
+                        className="aspect-square rounded-lg border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] overflow-hidden bg-[var(--elevated)] block transition group"
                       >
                         <img
                           src={media.url}
@@ -429,7 +446,7 @@ export default function InfoPanel({
                     ) : (
                       <div
                         key={media.id}
-                        className="aspect-square rounded-xl border border-[var(--border-specular)] bg-[var(--bg-elevated)] flex items-end p-2"
+                        className="aspect-square rounded-lg border border-[var(--bevel-bottom)] bg-[var(--elevated)] flex items-end p-2"
                       >
                         <span className="font-mono text-[9px] text-[var(--text-secondary)] truncate">
                           {media.label}
@@ -446,7 +463,7 @@ export default function InfoPanel({
                     const ext = getFileExtension(file.name);
                     const content = (
                       <>
-                        <div className="w-8 h-8 rounded-lg bg-[var(--accent-gold-badge)] text-[var(--accent-gold)] font-mono text-[9px] font-bold flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[var(--panel-solid)] border border-[var(--bevel-top)] text-[var(--text-primary)] font-mono text-[9px] font-semibold flex items-center justify-center shrink-0">
                           {ext || <FileText className="w-4 h-4" />}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -462,7 +479,7 @@ export default function InfoPanel({
                           </p>
                         </div>
                         {file.url && (
-                          <Download className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
+                          <Download className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
                         )}
                       </>
                     );
@@ -474,14 +491,14 @@ export default function InfoPanel({
                         target="_blank"
                         rel="noopener noreferrer"
                         download={file.name}
-                        className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/65 border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] flex items-center gap-2.5 transition"
+                        className="p-2.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] flex items-center gap-2.5 transition"
                       >
                         {content}
                       </a>
                     ) : (
                       <div
                         key={file.id}
-                        className="p-2.5 rounded-xl bg-[var(--bg-elevated)]/65 border border-[var(--border-specular)] flex items-center gap-2.5"
+                        className="p-2.5 rounded-lg bg-[var(--elevated)] border border-[var(--bevel-bottom)] flex items-center gap-2.5"
                       >
                         {content}
                       </div>
@@ -493,42 +510,39 @@ export default function InfoPanel({
           )}
         </div>
 
-        {/* Card 3: Mutual Channels or Group Exit */}
-        <div className="glass-panel glass-border-top p-4 shrink-0">
-          {isGroup ? (
+        {/* Card 3: Leave Group or Mutual Groups (rendered when real data exists) */}
+        {isGroup ? (
+          <div className="quartz-panel rounded-xl p-4 shrink-0">
             <button
               type="button"
               disabled={busy}
               onClick={handleLeaveGroup}
-              className="w-full py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--status-unread)]/70 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--status-unread)] flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-full py-2 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:border-[var(--status-danger)]/60 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--status-danger)] flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" /> Leave Group
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Leave Group</span>
             </button>
-          ) : (
-            <div className="space-y-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
-                MUTUAL CHANNELS
-              </p>
-              {mutualGroups.length > 0 ? (
-                <div className="space-y-1.5">
-                  {mutualGroups.map((group) => (
-                    <div
-                      key={group}
-                      className="flex items-center gap-2 text-xs text-[var(--text-primary)] px-2.5 py-2 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-specular)]"
-                    >
-                      <Users className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
-                      <span className="truncate">{group}</span>
-                    </div>
-                  ))}
+          </div>
+        ) : mutualGroups.length > 0 ? (
+          <div className="quartz-panel rounded-xl p-4 space-y-2.5 shrink-0">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)] pb-2 border-b border-[var(--bevel-bottom)]">
+              MUTUAL GROUPS
+            </p>
+            <div className="space-y-1.5">
+              {mutualGroups.map((group) => (
+                <div
+                  key={group}
+                  className="flex items-center gap-2 text-xs text-[var(--text-primary)] px-2.5 py-2 rounded-lg bg-[var(--elevated)] border border-[var(--bevel-bottom)]"
+                >
+                  <Users className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                  <span title={group} className="truncate">
+                    {group}
+                  </span>
                 </div>
-              ) : (
-                <p className="font-mono text-[10px] text-[var(--text-muted)]">
-                  No mutual channels yet.
-                </p>
-              )}
+              ))}
             </div>
-          )}
-        </div>
+          </div>
+        ) : null}
       </aside>
     </>
   );
