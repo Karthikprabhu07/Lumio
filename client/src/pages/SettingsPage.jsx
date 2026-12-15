@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Upload, LogOut, Check, Shield, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -110,44 +111,34 @@ export default function SettingsPage({ currentUser }) {
   };
 
   return (
-    <div className="flex-1 bg-[var(--sheet)] flex flex-col md:flex-row h-full overflow-hidden">
-      {/* Ruled Left Navigation Rail */}
-      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-[var(--rule)] bg-[var(--paper)] flex md:flex-col divide-x md:divide-x-0 md:divide-y divide-[var(--rule)] overflow-x-auto shrink-0">
-        <div className="hidden md:block px-4 py-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-            LEDGER SETTINGS
-          </p>
-        </div>
-        {SECTIONS.map((sec) => {
-          const isActive = activeSection === sec;
-          return (
-            <button
-              key={sec}
-              type="button"
-              onClick={() => handleSectionSelect(sec)}
-              className={`px-4 py-3 text-left font-mono text-[11px] uppercase tracking-[0.08em] whitespace-nowrap cursor-pointer transition-colors ${
-                isActive
-                  ? "bg-[var(--sheet)] text-[var(--ink)] font-semibold border-b-2 md:border-b-0 md:border-l-[3px] border-[var(--signal)]"
-                  : "text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--sheet)]/60"
-              }`}
-            >
-              {sec}
-            </button>
-          );
-        })}
+    <div className="flex-1 glass-panel glass-border-top rounded-none md:rounded-2xl border-0 md:border flex flex-col md:flex-row h-full overflow-hidden transition-colors duration-200">
+      <aside className="w-full md:w-60 border-b md:border-b-0 md:border-r border-[var(--border-specular)] p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0 bg-[var(--bg-elevated)]/40">
+        {SECTIONS.map((sec) => (
+          <button
+            key={sec}
+            type="button"
+            onClick={() => handleSectionSelect(sec)}
+            className={`px-3 py-2 rounded-xl text-xs font-medium text-left whitespace-nowrap transition cursor-pointer border ${
+              activeSection === sec
+                ? "glass-active-glow text-[var(--accent-gold)] font-semibold"
+                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            }`}
+          >
+            {sec}
+          </button>
+        ))}
       </aside>
 
-      {/* Main Preferences Form Sheet */}
       <form
         onSubmit={handleSave}
-        className="flex-1 overflow-y-auto p-5 sm:p-8 lg:p-10"
+        className="flex-1 overflow-y-auto p-5 sm:p-8 lg:p-10 space-y-6"
       >
-        <div className="max-w-2xl space-y-8">
-          <div className="pb-4 border-b border-[var(--rule)]">
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)] font-medium">
+        <div className="max-w-2xl space-y-6">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent-gold)] font-semibold">
               {activeSection}
             </p>
-            <h2 className="font-serif-ledger text-3xl sm:text-[32px] leading-tight text-[var(--ink)] mt-1">
+            <h2 className="font-display text-3xl mt-1 text-[var(--text-primary)] tracking-tight">
               Profile &amp; Preferences
             </h2>
           </div>
@@ -155,20 +146,21 @@ export default function SettingsPage({ currentUser }) {
           {error && (
             <div
               role="alert"
-              className="p-3 border border-[var(--signal)] rounded-[2px] bg-[var(--paper)] font-mono text-[11px] text-[var(--ink)] flex items-start gap-2"
+              className="p-3.5 rounded-xl bg-[var(--status-unread-soft)] border border-[var(--status-unread)]/50 text-xs text-[var(--text-primary)] flex items-start gap-2.5"
             >
-              <span className="text-[var(--signal)] font-semibold shrink-0">ERR</span>
+              <span className="font-mono text-[10px] uppercase text-[var(--status-unread)] pt-0.5 shrink-0 font-semibold">
+                ERR
+              </span>
               <span>{error}</span>
             </div>
           )}
 
-          {/* Profile Section */}
-          <section id="settings-sec-profile" className="space-y-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-              IDENTITY &amp; PRESENCE
-            </p>
-
-            <div className="flex items-center gap-4 pb-5 border-b border-[var(--rule)]">
+          {/* Profile Card */}
+          <section
+            id="settings-sec-profile"
+            className="p-5 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] space-y-5"
+          >
+            <div className="flex items-center gap-4 pb-5 border-b border-[var(--border-specular)]">
               <input
                 ref={avatarInputRef}
                 type="file"
@@ -176,7 +168,7 @@ export default function SettingsPage({ currentUser }) {
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleAvatarSelected}
               />
-              <div className="w-16 h-16 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] overflow-hidden flex items-center justify-center font-serif-ledger text-xl font-medium text-[var(--ink)] shrink-0">
+              <div className="w-16 h-16 rounded-2xl bg-[var(--bg-canvas)]/70 border border-[var(--border-gold-soft)] overflow-hidden flex items-center justify-center font-display text-2xl text-[var(--text-primary)] shrink-0">
                 {activeUser?.avatar?.url ? (
                   <img
                     src={activeUser.avatar.url}
@@ -192,20 +184,21 @@ export default function SettingsPage({ currentUser }) {
                   type="button"
                   disabled={uploadingAvatar}
                   onClick={() => avatarInputRef.current?.click()}
-                  className="px-3.5 py-1.5 rounded-[2px] border border-[var(--rule-strong)] bg-[var(--paper)] hover:bg-[var(--ink)] hover:text-[var(--paper)] disabled:opacity-50 font-mono text-[11px] uppercase tracking-[0.08em] cursor-pointer transition-colors"
+                  className="px-3.5 py-2 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] disabled:opacity-60 text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer transition"
                 >
-                  {uploadingAvatar ? "UPLOADING…" : "UPLOAD PHOTO"}
+                  <Upload className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                  {uploadingAvatar ? "Uploading..." : "Upload Photo"}
                 </button>
-                <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink-2)]">
-                  JPG, PNG OR WEBP · MAX 2 MB
+                <p className="font-mono text-[10px] uppercase text-[var(--text-secondary)]">
+                  JPG, PNG or WebP • Max 2MB (Cloudinary)
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                  DISPLAY NAME
+                <label className="block font-mono text-[10px] uppercase text-[var(--text-secondary)] mb-1.5">
+                  Display Name
                 </label>
                 <input
                   type="text"
@@ -214,13 +207,13 @@ export default function SettingsPage({ currentUser }) {
                   maxLength={60}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] focus:outline-none transition"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                  USERNAME
+                <label className="block font-mono text-[10px] uppercase text-[var(--text-secondary)] mb-1.5">
+                  Username
                 </label>
                 <input
                   type="text"
@@ -229,68 +222,49 @@ export default function SettingsPage({ currentUser }) {
                   maxLength={30}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-mono text-sm text-[var(--ink)] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] focus:outline-none transition"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                  BIO
+                <label className="block font-mono text-[10px] uppercase text-[var(--text-secondary)] mb-1.5">
+                  Bio
                 </label>
                 <textarea
                   rows={2}
                   maxLength={240}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Write a brief bio…"
-                  className="w-full p-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] resize-none focus:outline-none"
+                  placeholder="Write a short bio..."
+                  className="w-full p-3.5 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none focus:outline-none transition"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-                PRESENCE STATE
+            <div className="space-y-2.5 pt-2">
+              <p className="font-mono text-[10px] uppercase text-[var(--text-secondary)]">
+                Presence Status
               </p>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { id: "online", label: "ONLINE" },
-                  { id: "away", label: "AWAY" },
-                  { id: "offline", label: "OFFLINE" },
-                ].map((item) => {
-                  const selected = presence === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setPresence(item.id)}
-                      className={`px-3 py-1.5 rounded-[2px] border font-mono text-[11px] uppercase tracking-[0.08em] inline-flex items-center gap-2 cursor-pointer transition-colors ${
-                        selected
-                          ? "border-[var(--rule-strong)] bg-[var(--paper)] text-[var(--ink)] font-semibold"
-                          : "border-[var(--rule)] bg-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
-                      }`}
-                    >
-                      <svg viewBox="0 0 10 10" className="w-2 h-2" aria-hidden="true">
-                        <circle
-                          cx="5"
-                          cy="5"
-                          r="3.75"
-                          fill={item.id === "online" ? "var(--signal)" : "none"}
-                          stroke={
-                            item.id === "online"
-                              ? "var(--signal)"
-                              : item.id === "away"
-                                ? "var(--ink)"
-                                : "var(--ink-2)"
-                          }
-                          strokeDasharray={item.id === "away" ? "2 1.5" : undefined}
-                          strokeWidth="1.25"
-                        />
-                      </svg>
-                      {item.label}
-                    </button>
-                  );
-                })}
+                  { id: "online", label: "Online", dot: "bg-[var(--status-online)]" },
+                  { id: "away", label: "Away", dot: "bg-[var(--accent-gold)]" },
+                  { id: "offline", label: "Offline", dot: "bg-[var(--text-muted)]" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setPresence(item.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-2 border transition cursor-pointer ${
+                      presence === item.id
+                        ? "glass-active-glow text-[var(--text-primary)]"
+                        : "bg-[var(--bg-canvas)]/50 border-[var(--border-specular)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${item.dot}`} />
+                    {item.label}
+                  </button>
+                ))}
               </div>
             </div>
           </section>
@@ -298,134 +272,130 @@ export default function SettingsPage({ currentUser }) {
           {/* Appearance Theme Picker */}
           <section
             id="settings-sec-appearance"
-            className="pt-6 border-t border-[var(--rule)] space-y-3"
+            className="p-5 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] space-y-3"
           >
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-                APPEARANCE
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                Appearance
               </p>
-              <p className="font-serif-ledger text-[15px] text-[var(--ink-2)] mt-1">
-                Switch between light Paper and Darkroom contrast sheets.
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Choose between Spatial Obsidian Dark and Alabaster Warm Light.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setTheme("light")}
-                className={`p-4 rounded-[2px] border text-left cursor-pointer transition-colors ${
-                  theme === "light"
-                    ? "border-[var(--signal)] bg-[var(--paper)]"
-                    : "border-[var(--rule)] hover:border-[var(--rule-strong)]"
+                onClick={() => setTheme("dark")}
+                className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                  theme === "dark"
+                    ? "glass-active-glow"
+                    : "border-[var(--border-specular)] bg-[var(--bg-canvas)]/50 hover:border-[var(--border-gold-soft)]"
                 }`}
               >
-                <div className="h-10 bg-[#F2EEE6] border border-[#16140F]/20 px-2.5 flex items-center justify-between mb-3">
-                  <span className="font-serif-ledger text-sm text-[#16140F]">Aa Ledger</span>
-                  <span className="w-4 h-2 bg-[#E8441C]" />
+                <div className="h-12 rounded-lg bg-[#07090C] border border-white/10 p-2 flex items-center justify-between mb-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded bg-[#151A24]" />
+                    <span className="h-2 w-12 rounded-full bg-[#F4F5F7]/70" />
+                  </div>
+                  <span className="h-3 w-7 rounded-full bg-[#E5B869]" />
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-serif-ledger text-base text-[var(--ink)]">Paper</p>
-                    <p className="font-mono text-[10px] uppercase text-[var(--ink-2)]">
-                      DAYLIGHT LEDGER
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">
+                      Spatial Obsidian Dark
+                    </p>
+                    <p className="font-mono text-[10px] text-[var(--text-secondary)]">
+                      Champagne gold glass
                     </p>
                   </div>
-                  {theme === "light" && (
-                    <span className="font-mono text-[10px] uppercase text-[var(--signal)] font-semibold">
-                      ACTIVE
-                    </span>
-                  )}
+                  {theme === "dark" && <Check className="w-4 h-4 text-[var(--accent-gold)]" />}
                 </div>
               </button>
 
               <button
                 type="button"
-                onClick={() => setTheme("dark")}
-                className={`p-4 rounded-[2px] border text-left cursor-pointer transition-colors ${
-                  theme === "dark"
-                    ? "border-[var(--signal)] bg-[var(--paper)]"
-                    : "border-[var(--rule)] hover:border-[var(--rule-strong)]"
+                onClick={() => setTheme("light")}
+                className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                  theme === "light"
+                    ? "glass-active-glow"
+                    : "border-[var(--border-specular)] bg-[var(--bg-canvas)]/50 hover:border-[var(--border-gold-soft)]"
                 }`}
               >
-                <div className="h-10 bg-[#0E0D0B] border border-[#ECE7DA]/20 px-2.5 flex items-center justify-between mb-3">
-                  <span className="font-serif-ledger text-sm text-[#ECE7DA]">Aa Ledger</span>
-                  <span className="w-4 h-2 bg-[#FF5A2B]" />
+                <div className="h-12 rounded-lg bg-[#F5F3ED] border border-slate-900/10 p-2 flex items-center justify-between mb-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded bg-white border border-slate-900/10" />
+                    <span className="h-2 w-12 rounded-full bg-[#0F141C]/70" />
+                  </div>
+                  <span className="h-3 w-7 rounded-full bg-[#B88B38]" />
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-serif-ledger text-base text-[var(--ink)]">Darkroom</p>
-                    <p className="font-mono text-[10px] uppercase text-[var(--ink-2)]">
-                      SAFELIGHT NIGHT
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">
+                      Alabaster Warm Light
+                    </p>
+                    <p className="font-mono text-[10px] text-[var(--text-secondary)]">
+                      Warm sunlit parchment
                     </p>
                   </div>
-                  {theme === "dark" && (
-                    <span className="font-mono text-[10px] uppercase text-[var(--signal)] font-semibold">
-                      ACTIVE
-                    </span>
-                  )}
+                  {theme === "light" && <Check className="w-4 h-4 text-[var(--accent-gold)]" />}
                 </div>
               </button>
             </div>
           </section>
 
-          {/* Notification Switches */}
+          {/* Notification Controls Card */}
           <section
             id="settings-sec-notifications"
-            className="pt-6 border-t border-[var(--rule)] space-y-3"
+            className="p-5 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] space-y-3"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-              NOTIFICATIONS &amp; RECEIPTS
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+              Notification Controls
             </p>
-            <div className="divide-y divide-[var(--rule)] border border-[var(--rule)] rounded-[2px] bg-[var(--paper)]">
+            <div className="divide-y divide-[var(--border-specular)] border border-[var(--border-specular)] rounded-xl bg-[var(--bg-canvas)]/45">
               {[
                 {
                   key: "directMessages",
                   label: "Direct Message Alerts",
-                  sub: "Notify immediately on incoming private threads",
+                  sub: "Notify immediately on incoming private flows",
                 },
                 {
                   key: "groupInvites",
                   label: "Group Invitations",
-                  sub: "Alert when added to a workspace group",
+                  sub: "Alert when added to a new workspace group",
                 },
                 {
                   key: "soundAlerts",
-                  label: "Sound Alerts",
-                  sub: "Play subtle chime for incoming messages",
+                  label: "Sound Effects",
+                  sub: "Play subtle chime for new messages",
                 },
                 {
                   key: "readReceipts",
                   label: "Read Receipts",
-                  sub: "Broadcast confirmation marks when entries are read",
+                  sub: "Show champagne-gold checkmarks when messages are read",
                 },
               ].map(({ key, label, sub }) => {
                 const enabled = toggles[key];
                 return (
-                  <div
-                    key={key}
-                    className="px-4 py-3 flex items-center justify-between gap-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-serif-ledger text-[17px] text-[var(--ink)]">{label}</p>
-                      <p className="font-serif-ledger text-xs text-[var(--ink-2)]">{sub}</p>
+                  <div key={key} className="px-4 py-3.5 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">{sub}</p>
                     </div>
                     <button
                       type="button"
                       role="switch"
                       aria-checked={enabled}
-                      aria-label={label}
                       onClick={() => toggleSetting(key)}
-                      className={`w-10 h-5 p-0.5 rounded-[2px] border cursor-pointer shrink-0 transition-colors ${
+                      className={`w-10 h-5.5 rounded-full p-0.5 transition cursor-pointer shrink-0 ${
                         enabled
-                          ? "bg-[var(--signal)] border-[var(--signal)]"
-                          : "bg-[var(--sheet)] border-[var(--rule-strong)]"
+                          ? "bg-[var(--accent-gold)]"
+                          : "bg-[var(--bg-hover)] border border-[var(--border-specular)]"
                       }`}
                     >
                       <span
-                        className={`block w-3.5 h-3.5 rounded-[1px] transition-transform ${
-                          enabled
-                            ? "translate-x-5 bg-[var(--signal-ink)]"
-                            : "translate-x-0 bg-[var(--ink-2)]"
+                        className={`block w-4.5 h-4.5 rounded-full bg-white shadow-xs transition-transform ${
+                          enabled ? "translate-x-4.5" : "translate-x-0"
                         }`}
                       />
                     </button>
@@ -435,59 +405,59 @@ export default function SettingsPage({ currentUser }) {
             </div>
           </section>
 
-          {/* Privacy & Security */}
+          {/* Privacy & Security + Account Session */}
           <section
             id="settings-sec-privacy-security"
-            className="pt-6 border-t border-[var(--rule)] space-y-2"
+            className="p-4 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] flex items-center gap-3"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-              SECURITY MODEL
-            </p>
-            <div className="p-4 border border-[var(--rule)] rounded-[2px] bg-[var(--paper)]">
-              <p className="font-serif-ledger text-base text-[var(--ink)]">
-                Standard Authenticated Session
+            <div className="w-9 h-9 rounded-xl bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)] flex items-center justify-center shrink-0">
+              <Shield className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                Standard Secure Session
               </p>
-              <p className="font-serif-ledger text-sm text-[var(--ink-2)] mt-0.5">
-                Protected by HttpOnly JWT cookies and bcrypt password hashing. Messages are persisted on the server; client-to-server transport runs over HTTPS and WSS.
+              <p className="text-xs text-[var(--text-secondary)]">
+                Authenticated via HttpOnly JWT cookie and bcrypt-hashed credentials.
               </p>
             </div>
           </section>
 
-          {/* Account Row */}
           <section
             id="settings-sec-account"
-            className="pt-6 border-t border-[var(--rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="p-4 rounded-2xl bg-[var(--bg-elevated)]/55 border border-[var(--border-specular)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
             <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-                SIGNED IN ACCOUNT
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                Authenticated Account
               </p>
-              <p className="font-serif-ledger text-lg text-[var(--ink)] truncate mt-0.5">
+              <p className="text-sm font-medium text-[var(--text-primary)] truncate mt-0.5">
                 {activeUser?.email || "—"}
               </p>
             </div>
             <button
               type="button"
               onClick={handleSignOut}
-              className="px-4 py-2 rounded-[2px] border border-[var(--rule-strong)] text-[var(--signal)] hover:bg-[var(--signal)] hover:text-[var(--signal-ink)] font-mono text-[11px] uppercase tracking-[0.08em] cursor-pointer transition-colors shrink-0"
+              className="px-3.5 py-2 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] hover:border-[var(--status-unread)]/70 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--status-unread)] inline-flex items-center justify-center gap-2 transition cursor-pointer shrink-0"
             >
-              SIGN OUT
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
             </button>
           </section>
 
-          {/* Submit Footer */}
-          <div className="pt-4 border-t border-[var(--rule)] pb-6 flex items-center justify-end gap-4">
+          <div className="flex items-center justify-end gap-3 pt-2 pb-4">
             {savedNotice && (
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ok)] font-medium">
-                PREFERENCES SAVED
+              <span className="font-mono text-xs uppercase text-[var(--status-online)]">
+                Preferences Saved
               </span>
             )}
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-[2px] bg-[var(--signal)] disabled:opacity-50 text-[var(--signal-ink)] font-mono text-[11px] font-medium uppercase tracking-[0.08em] cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] disabled:opacity-60 text-[var(--accent-on-gold)] text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer"
             >
-              {saving ? "SAVING…" : "SAVE CHANGES"}
+              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </div>

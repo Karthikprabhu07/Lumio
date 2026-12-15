@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Paperclip, Image, X, FileText, Loader2 } from "lucide-react";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -55,7 +56,7 @@ export default function MessageComposer({
       requestAnimationFrame(() => {
         if (textareaRef.current) {
           textareaRef.current.style.height = "auto";
-          textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 144)}px`;
+          textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 128)}px`;
         }
       });
     }
@@ -91,7 +92,7 @@ export default function MessageComposer({
     setText(value);
 
     e.target.style.height = "auto";
-    e.target.style.height = `${Math.min(e.target.scrollHeight, 144)}px`;
+    e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
 
     if (editingMessage) return;
 
@@ -189,11 +190,7 @@ export default function MessageComposer({
   const canSend = Boolean(text.trim() || (selectedFile && !editingMessage)) && !sending;
 
   return (
-    <div className="border-t-2 border-[var(--rule-strong)] bg-[var(--sheet)] shrink-0 pb-[env(safe-area-inset-bottom)]">
-      {sending && selectedFile && (
-        <div className="h-[2px] w-full bg-[var(--signal)] animate-pulse" />
-      )}
-
+    <div className="mx-3 sm:mx-4 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-1 shrink-0">
       <input
         ref={fileInputRef}
         type="file"
@@ -212,128 +209,150 @@ export default function MessageComposer({
       {error && (
         <div
           role="alert"
-          className="px-4 sm:px-6 py-2 bg-[var(--paper)] border-b border-[var(--signal)] flex items-center justify-between gap-3"
+          className="mb-2 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--status-unread)]/60 text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 animate-msg-in"
         >
-          <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--ink)] truncate">
-            <span className="text-[var(--signal)] font-semibold mr-2">ERR</span>
+          <span>
+            <span className="font-mono text-[10px] uppercase text-[var(--status-unread)] mr-2">
+              ERR
+            </span>
             {error}
-          </p>
+          </span>
           <button
             type="button"
             onClick={() => setError("")}
             aria-label="Dismiss error"
-            className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer shrink-0"
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            [DISMISS]
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {(replyingTo || editingMessage) && (
-        <div className="px-4 sm:px-6 py-2 bg-[var(--paper)] border-b border-[var(--rule)] border-l-2 border-l-[var(--signal)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--signal)] font-semibold">
-              {editingMessage
-                ? "EDITING ENTRY"
-                : `↳ REPLY TO ${replyingTo.senderName}`}
-            </p>
-            <p className="font-serif-ledger italic text-[15px] text-[var(--ink-2)] truncate">
-              {editingMessage
-                ? editingMessage.content
-                : replyingTo.content || replyingTo.attachment?.name || "Attachment"}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              onCancelContext();
-              if (editingMessage) setText("");
-            }}
-            aria-label="Cancel reply or edit"
-            className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer shrink-0"
-          >
-            [CANCEL]
-          </button>
-        </div>
-      )}
+      {/* Detached Floating Glass Capsule */}
+      <div className="rounded-2xl glass-panel border-[var(--border-gold-top)] focus-within:border-[var(--border-gold-soft)] transition-all overflow-hidden">
+        {sending && selectedFile && (
+          <div className="h-[2px] w-full bg-[var(--accent-gold)] animate-pulse" />
+        )}
 
-      {selectedFile && !editingMessage && (
-        <div className="px-4 sm:px-6 py-2 bg-[var(--paper)] border-b border-[var(--rule)] flex items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2.5 min-w-0">
-            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)] shrink-0">
-              [{ALLOWED_IMAGE_TYPES.has(selectedFile.type) ? "IMG" : "FILE"}]
-            </span>
-            <span
-              title={selectedFile.name}
-              className="font-serif-ledger text-[15px] text-[var(--ink)] truncate"
-            >
-              {selectedFile.name}
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink-2)] shrink-0 tabular-nums">
-              {formatBytes(selectedFile.size)}
-              {sending ? " · UPLOADING…" : ""}
-            </span>
-          </div>
-          {!sending && (
+        {(replyingTo || editingMessage) && (
+          <div className="px-3.5 py-2 bg-[var(--accent-gold-tint)] border-b border-[var(--border-specular)] border-l-2 border-l-[var(--accent-gold)] flex items-center justify-between gap-3 animate-msg-in">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] uppercase text-[var(--accent-gold)] font-semibold">
+                {editingMessage
+                  ? "Editing Message"
+                  : `Replying to ${replyingTo.senderName}`}
+              </p>
+              <p className="text-xs text-[var(--text-secondary)] truncate">
+                {editingMessage
+                  ? editingMessage.content
+                  : replyingTo.content || replyingTo.attachment?.name || "Attachment"}
+              </p>
+            </div>
             <button
               type="button"
-              onClick={() => setSelectedFile(null)}
-              aria-label="Remove selected file"
-              className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--signal)] cursor-pointer shrink-0"
+              onClick={() => {
+                onCancelContext();
+                if (editingMessage) setText("");
+              }}
+              aria-label="Cancel context"
+              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              [REMOVE]
+              <X className="w-3.5 h-3.5" />
             </button>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      <form onSubmit={handleSubmit} className="px-4 sm:px-6 py-3 space-y-2.5">
-        <textarea
-          ref={textareaRef}
-          rows={1}
-          value={text}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          placeholder={`Write to ${recipientName}…`}
-          className="w-full bg-transparent font-serif-ledger text-[18px] leading-[1.45] text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] resize-none max-h-36 focus:outline-none"
-        />
+        {selectedFile && !editingMessage && (
+          <div className="px-3.5 py-2 bg-[var(--bg-elevated)]/70 border-b border-[var(--border-specular)] flex items-center justify-between gap-3 animate-msg-in">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-[var(--accent-gold-badge)] text-[var(--accent-gold)] flex items-center justify-center shrink-0">
+                {ALLOWED_IMAGE_TYPES.has(selectedFile.type) ? (
+                  <Image className="w-3.5 h-3.5" />
+                ) : (
+                  <FileText className="w-3.5 h-3.5" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p
+                  title={selectedFile.name}
+                  className="text-xs font-medium text-[var(--text-primary)] truncate"
+                >
+                  {selectedFile.name}
+                </p>
+                <p className="font-mono text-[10px] text-[var(--text-secondary)]">
+                  {formatBytes(selectedFile.size)} •{" "}
+                  {sending ? "UPLOADING TO CLOUDINARY..." : "READY TO SEND"}
+                </p>
+              </div>
+            </div>
+            {!sending && (
+              <button
+                type="button"
+                onClick={() => setSelectedFile(null)}
+                aria-label="Remove file"
+                className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
 
-        <div className="pt-2 border-t border-[var(--rule)] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
+        <form onSubmit={handleSubmit} className="p-2.5 flex items-center gap-2.5">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               disabled={sending}
               onClick={() => fileInputRef.current?.click()}
-              title="Attach document or file (max 5 MB)"
-              className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] disabled:opacity-40 cursor-pointer transition-colors"
+              title="Attach file (max 5 MB)"
+              aria-label="Attach file"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-gold)] disabled:opacity-40 transition cursor-pointer"
             >
-              ATTACH
+              <Paperclip className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">+ Attach</span>
             </button>
             <button
               type="button"
               disabled={sending}
               onClick={() => imageInputRef.current?.click()}
               title="Upload image (max 5 MB)"
-              className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] disabled:opacity-40 cursor-pointer transition-colors"
+              aria-label="Upload image"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-xs text-[var(--text-secondary)] hover:text-[var(--accent-gold)] disabled:opacity-40 transition cursor-pointer"
             >
-              IMAGE
+              <Image className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">+ Image</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-              ENTER ↵ SEND
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={text}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            placeholder={`Message ${recipientName}...`}
+            className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] resize-none max-h-32 py-1.5 focus:outline-none"
+          />
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="hidden lg:inline font-mono text-[10px] text-[var(--text-muted)]">
+              Enter to send
             </span>
             <button
               type="submit"
               disabled={!canSend}
-              className="px-4 py-1.5 rounded-[2px] bg-[var(--signal)] disabled:opacity-35 text-[var(--signal-ink)] font-mono text-[11px] font-medium uppercase tracking-[0.08em] cursor-pointer transition-opacity"
+              aria-label="Send message"
+              className="px-3.5 py-2 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] disabled:opacity-35 text-[var(--accent-on-gold)] font-mono text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
-              {sending ? "SENDING…" : editingMessage ? "UPDATE" : "SEND"}
+              {sending ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <span>SEND ↵</span>
+              )}
             </button>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

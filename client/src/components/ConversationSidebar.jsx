@@ -1,15 +1,20 @@
+import { Plus, Search, MessageSquarePlus } from "lucide-react";
+
 function SidebarSkeletonRows() {
   return (
-    <div className="divide-y divide-[var(--rule)]">
+    <div className="p-2.5 space-y-2">
       {Array.from({ length: 6 }).map((_, idx) => (
-        <div key={idx} className="px-4 py-3.5 flex items-start gap-3">
-          <div className="w-2.5 h-2.5 mt-2 skeleton-rule shrink-0" />
+        <div
+          key={idx}
+          className="px-3 py-3 rounded-xl flex items-center gap-3 bg-[var(--bg-elevated)]/60 border border-[var(--border-specular)]"
+        >
+          <div className="w-10 h-10 rounded-xl skeleton-shimmer shrink-0" />
           <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-3">
-              <div className="h-4 w-32 skeleton-rule" />
-              <div className="h-2.5 w-10 skeleton-rule" />
+              <div className="h-3.5 w-28 rounded-md skeleton-shimmer" />
+              <div className="h-2.5 w-10 rounded-md skeleton-shimmer" />
             </div>
-            <div className="h-3 w-44 skeleton-rule" />
+            <div className="h-3 w-44 rounded-md skeleton-shimmer" />
           </div>
         </div>
       ))}
@@ -17,18 +22,26 @@ function SidebarSkeletonRows() {
   );
 }
 
-function PresenceCircle({ lit }) {
+function ActiveWaveform() {
   return (
-    <svg viewBox="0 0 10 10" className="w-2 h-2 shrink-0" aria-hidden="true">
-      <circle
-        cx="5"
-        cy="5"
-        r="3.75"
-        fill={lit ? "var(--signal)" : "none"}
-        stroke={lit ? "var(--signal)" : "var(--ink-2)"}
-        strokeWidth="1.25"
+    <span
+      className="inline-flex items-end gap-[2px] h-3 shrink-0"
+      aria-hidden="true"
+      title="Active flow"
+    >
+      <span
+        className="w-[2px] h-2 rounded-full bg-[var(--accent-gold)] animate-wave-bar"
+        style={{ animationDelay: "0ms" }}
       />
-    </svg>
+      <span
+        className="w-[2px] h-3 rounded-full bg-[var(--accent-gold)] animate-wave-bar"
+        style={{ animationDelay: "180ms" }}
+      />
+      <span
+        className="w-[2px] h-2.5 rounded-full bg-[var(--accent-gold)] animate-wave-bar"
+        style={{ animationDelay: "360ms" }}
+      />
+    </span>
   );
 }
 
@@ -42,13 +55,6 @@ export default function ConversationSidebar({
   onNewChat,
   onOpenSearch,
 }) {
-  const counts = {
-    all: conversations.length,
-    direct: conversations.filter((c) => c.type === "private").length,
-    groups: conversations.filter((c) => c.type === "group").length,
-    unread: conversations.filter((c) => c.unread > 0).length,
-  };
-
   const filtered = conversations.filter((conv) => {
     if (filter === "direct") return conv.type === "private";
     if (filter === "groups") return conv.type === "group";
@@ -57,29 +63,28 @@ export default function ConversationSidebar({
   });
 
   const onlineContacts = conversations.filter((c) => c.type === "private" && c.online);
-  const totalOnlineThreads = conversations.filter((c) => c.online).length;
+  const onlineThreadsCount = conversations.filter((c) => c.online).length;
 
   return (
-    <aside className="w-full md:w-[300px] bg-[var(--paper)] flex flex-col h-full overflow-hidden shrink-0">
-      {/* Mobile Quick Search Line + Online Contacts Strip */}
-      <div className="md:hidden px-4 pt-3 pb-2 border-b border-[var(--rule)] space-y-3">
+    <aside className="w-full glass-panel glass-border-top rounded-none md:rounded-2xl border-0 md:border flex flex-col h-full overflow-hidden shrink-0 transition-colors duration-200">
+      {/* Mobile Search + Active Now Strip */}
+      <div className="md:hidden px-3.5 pt-3 space-y-3">
         <button
           type="button"
           onClick={onOpenSearch}
-          className="w-full h-9 border-b border-[var(--rule-strong)] flex items-center justify-between text-left cursor-pointer"
+          className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] flex items-center justify-between text-xs text-[var(--text-secondary)] cursor-pointer"
         >
-          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-            SEARCH LEDGER…
+          <span className="flex items-center gap-2.5">
+            <Search className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+            <span>Search threads, files...</span>
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)]">
-            ⌘K
-          </span>
+          <kbd className="font-mono text-[10px]">⌘K</kbd>
         </button>
 
         {onlineContacts.length > 0 && (
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-2">
-              LIT NOW ({onlineContacts.length})
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] mb-2">
+              ONLINE • {onlineContacts.length} ACTIVE
             </p>
             <div className="flex items-center gap-3 overflow-x-auto pb-1">
               {onlineContacts.map((person) => (
@@ -87,15 +92,13 @@ export default function ConversationSidebar({
                   key={person.id}
                   type="button"
                   onClick={() => onSelectConversation(person.id)}
-                  className="flex flex-col items-center gap-1 shrink-0 cursor-pointer"
+                  className="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer group"
                 >
-                  <div className="relative w-9 h-9 rounded-[2px] bg-[var(--sheet)] border border-[var(--rule-strong)] flex items-center justify-center font-mono text-[11px] font-medium text-[var(--ink)]">
+                  <div className="relative w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-gold-soft)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)]">
                     {person.initials}
-                    <span className="absolute -top-1 -right-1">
-                      <PresenceCircle lit />
-                    </span>
+                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-card-solid)]" />
                   </div>
-                  <span className="font-mono text-[10px] uppercase text-[var(--ink-2)] truncate max-w-14">
+                  <span className="text-[11px] text-[var(--text-secondary)] truncate max-w-14">
                     {person.name.split(" ")[0]}
                   </span>
                 </button>
@@ -105,42 +108,37 @@ export default function ConversationSidebar({
         )}
       </div>
 
-      {/* Masthead Index Header */}
-      <div className="px-4 py-2.5 border-b border-[var(--rule)] flex items-center justify-between shrink-0">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--ink)]">
-          INDEX
-        </span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-          {String(filtered.length).padStart(2, "0")} FILED
-        </span>
-      </div>
+      {/* Header + Filter Micro-Pills + Gold-Bordered + New Thread */}
+      <div className="px-3.5 pt-3.5 pb-3 border-b border-[var(--border-specular)] space-y-3 shrink-0">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+            ACTIVE FLOWS
+          </span>
+          <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            {String(filtered.length).padStart(2, "0")}
+          </span>
+        </div>
 
-      {/* Text Filter Tabs with Live Counts + Full-Width New Thread CTA */}
-      <div className="px-4 py-2.5 border-b border-[var(--rule)] space-y-2.5 shrink-0">
-        <div className="flex items-center justify-between gap-2 overflow-x-auto">
+        <div className="flex items-center gap-1 flex-wrap">
           {[
-            { id: "all", label: "All", count: counts.all },
-            { id: "direct", label: "Direct", count: counts.direct },
-            { id: "groups", label: "Groups", count: counts.groups },
-            { id: "unread", label: "Unread", count: counts.unread },
+            { id: "all", label: "All" },
+            { id: "direct", label: "Direct" },
+            { id: "groups", label: "Groups" },
+            { id: "unread", label: "Unread" },
           ].map((tab) => {
-            const isActive = filter === tab.id;
-            const highlightUnread = tab.id === "unread" && tab.count > 0;
+            const active = filter === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => onFilterChange(tab.id)}
-                className={`pb-1 font-mono text-[10px] uppercase tracking-[0.06em] border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
-                    : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer border ${
+                  active
+                    ? "border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] text-[var(--accent-gold)]"
+                    : "border-[var(--border-specular)] bg-[var(--bg-elevated)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                {tab.label}{" "}
-                <span className={highlightUnread ? "text-[var(--signal)]" : ""}>
-                  {tab.count}
-                </span>
+                {tab.label}
               </button>
             );
           })}
@@ -149,24 +147,26 @@ export default function ConversationSidebar({
         <button
           type="button"
           onClick={onNewChat}
-          className="w-full px-3 py-1.5 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] font-mono text-[11px] uppercase tracking-[0.08em] flex items-center justify-between transition-colors cursor-pointer"
+          className="w-full py-2 px-3 rounded-xl border border-[var(--border-gold-soft)] text-[var(--accent-gold)] hover:bg-[var(--accent-gold-tint)] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
         >
-          <span>NEW THREAD</span>
-          <span>+</span>
+          <Plus className="w-3.5 h-3.5" /> New Thread
         </button>
       </div>
 
-      {/* Hairline-Separated Conversation Rows */}
-      <div className="flex-1 overflow-y-auto divide-y divide-[var(--rule)]">
+      {/* Translucent Glass Thread Cards */}
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
         {isLoading ? (
           <SidebarSkeletonRows />
         ) : filtered.length === 0 ? (
-          <div className="p-5 space-y-2 text-left">
-            <p className="font-serif-ledger italic text-[17px] leading-snug text-[var(--ink)]">
-              No correspondence filed under this filter.
+          <div className="h-full min-h-56 flex flex-col items-center justify-center p-5 text-center">
+            <div className="w-11 h-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] flex items-center justify-center mb-3">
+              <MessageSquarePlus className="w-5 h-5 text-[var(--accent-gold)]" />
+            </div>
+            <p className="font-display text-xl text-[var(--text-primary)]">
+              No flows yet
             </p>
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-              PRESS NEW THREAD + ABOVE TO BEGIN.
+            <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-52">
+              Open a direct message or group room with + New Thread.
             </p>
           </div>
         ) : (
@@ -174,81 +174,88 @@ export default function ConversationSidebar({
             const isSelected = conv.id === selectedId;
             const hasUnread = conv.unread > 0;
             const isGroup = conv.type === "group";
-            const groupChips = isGroup
-              ? (conv.members || []).slice(0, 3)
-              : [];
+            const groupChips = isGroup ? (conv.members || []).slice(0, 3) : [];
 
             return (
               <button
                 key={conv.id}
                 type="button"
                 onClick={() => onSelectConversation(conv.id)}
-                className={`relative w-full px-4 py-3 text-left flex items-start gap-3 transition-colors cursor-pointer ${
+                className={`relative w-full p-3 rounded-xl border flex items-center gap-3 text-left transition-all duration-150 cursor-pointer ${
                   isSelected
-                    ? "bg-[var(--sheet)] border-l-[3px] border-l-[var(--signal)] pl-[13px]"
-                    : "hover:bg-[var(--sheet)]/60"
+                    ? "glass-active-glow"
+                    : "border-[var(--border-specular)] bg-[var(--bg-elevated)]/40 hover:bg-[var(--bg-hover)]"
                 }`}
               >
-                {/* Left Presence Circle or Overlapping Group Initials */}
-                <div className="pt-1.5 shrink-0">
-                  {isGroup ? (
-                    <div className="flex items-center">
-                      {groupChips.length > 0 ? (
-                        groupChips.map((m, idx) => (
-                          <span
-                            key={m.id || idx}
-                            className="w-5 h-5 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] flex items-center justify-center font-mono text-[9px] uppercase text-[var(--ink)] -ml-1.5 first:ml-0"
-                          >
-                            {m.initials}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="w-6 h-6 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] flex items-center justify-center font-mono text-[9px] uppercase text-[var(--ink)]">
-                          {conv.initials}
-                        </span>
-                      )}
-                    </div>
-                  ) : (
-                    <PresenceCircle lit={Boolean(conv.online)} />
-                  )}
-                </div>
+                {isSelected && (
+                  <span className="absolute left-1 top-2.5 bottom-2.5 w-[3px] rounded-full bg-[var(--accent-gold)] shadow-[0_0_12px_var(--accent-gold)]" />
+                )}
 
-                {/* Name + One-line Preview + Time + Unread Square */}
+                {/* Avatar or Overlapping Group Member Avatars */}
+                {isGroup && groupChips.length > 0 ? (
+                  <div className="flex items-center shrink-0">
+                    {groupChips.map((m, idx) => (
+                      <div
+                        key={m.id || idx}
+                        className="w-7 h-7 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center font-mono text-[9px] font-semibold text-[var(--text-primary)] -ml-2 first:ml-0"
+                      >
+                        {m.initials}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className={`relative w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0 ${
+                      isSelected
+                        ? "border-[var(--border-gold-soft)]"
+                        : "border-[var(--border-specular)]"
+                    }`}
+                  >
+                    {conv.initials}
+                    {conv.online && !isGroup && (
+                      <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-card-solid)]" />
+                    )}
+                  </div>
+                )}
+
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <span
                       title={conv.name}
-                      className={`font-serif-ledger text-[17px] leading-snug truncate ${
+                      className={`text-sm truncate ${
                         hasUnread
-                          ? "font-semibold text-[var(--ink)]"
-                          : "font-normal text-[var(--ink)]"
+                          ? "font-bold text-[var(--text-primary)]"
+                          : "font-medium text-[var(--text-primary)]"
                       }`}
                     >
                       {conv.name}
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink-2)] shrink-0">
-                      {conv.timestamp}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {(isSelected || conv.typing) && <ActiveWaveform />}
+                      <span className="font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
+                        {conv.timestamp}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 mt-0.5">
                     <p
-                      className={`text-[13px] leading-snug truncate ${
+                      className={`text-xs truncate ${
                         hasUnread
-                          ? "text-[var(--ink)] font-medium"
-                          : "text-[var(--ink-2)]"
+                          ? "font-medium text-[var(--text-primary)]"
+                          : "text-[var(--text-secondary)]"
                       }`}
                     >
                       {conv.typing ? (
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--signal)]">
-                          WRITING<span className="animate-caret-blink">▌</span>
+                        <span className="text-[var(--accent-gold)] font-mono text-[11px]">
+                          {conv.typingText || "typing..."}
                         </span>
                       ) : (
                         conv.lastMessage || "No messages yet"
                       )}
                     </p>
                     {hasUnread && (
-                      <span className="min-w-5 h-5 px-1 rounded-[2px] bg-[var(--signal)] text-[var(--signal-ink)] font-mono text-[10px] font-medium flex items-center justify-center shrink-0">
+                      <span className="px-1.5 py-0.5 min-w-5 text-center rounded-full bg-[var(--accent-gold)] text-[var(--accent-on-gold)] font-mono text-[10px] font-semibold shrink-0">
                         {conv.unread}
                       </span>
                     )}
@@ -260,10 +267,17 @@ export default function ConversationSidebar({
         )}
       </div>
 
-      {/* Index Footer Rule */}
-      <div className="px-4 py-2 border-t border-[var(--rule)] flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] shrink-0">
-        <span>{totalOnlineThreads} ONLINE</span>
-        <span>{conversations.length} TOTAL</span>
+      {/* Bottom Micro-Status Bar */}
+      <div className="px-4 py-2.5 border-t border-[var(--border-specular)] flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[var(--accent-gold)] animate-pulse shadow-[0_0_8px_var(--accent-gold)]" />
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+            ONLINE • {onlineThreadsCount} ACTIVE
+          </span>
+        </div>
+        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+          {conversations.length} TOTAL
+        </span>
       </div>
     </aside>
   );

@@ -1,19 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { Search, Bell, Sun, Moon, Settings, LogOut } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { useSocket } from "../context/SocketContext";
 
-function formatDateline() {
-  const now = new Date();
-  const weekday = now
-    .toLocaleDateString("en-US", { weekday: "short" })
-    .toUpperCase();
-  const day = String(now.getDate()).padStart(2, "0");
-  const month = now
-    .toLocaleDateString("en-US", { month: "short" })
-    .toUpperCase();
-  const year = now.getFullYear();
-  return `${weekday} ${day} ${month} ${year}`;
-}
+const PRESENCE_DOT = {
+  online: "bg-[var(--status-online)]",
+  away: "bg-[var(--accent-gold)]",
+  offline: "bg-[var(--text-muted)]",
+};
 
 export default function TopCommandBar({
   activeTab,
@@ -23,19 +17,10 @@ export default function TopCommandBar({
   unreadAlerts = 0,
   currentUser,
 }) {
-  const { theme, toggleTheme } = useTheme();
-  const { isConnected, onlineUserIds } = useSocket();
+  const { isLight, toggleTheme } = useTheme();
+  const { isConnected } = useSocket();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
-
-  const isDark = theme === "dark";
-  const onlinePeerCount = (() => {
-    if (!onlineUserIds || onlineUserIds.size === 0) return 0;
-    if (currentUser?.id && onlineUserIds.has(currentUser.id)) {
-      return Math.max(0, onlineUserIds.size - 1);
-    }
-    return onlineUserIds.size;
-  })();
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -61,82 +46,82 @@ export default function TopCommandBar({
     { id: "settings", label: "Settings" },
   ];
 
-  const dateline = `${formatDateline()} · ${onlinePeerCount} ${
-    onlinePeerCount === 1 ? "THREAD" : "THREADS"
-  } LIT`;
+  const presenceDotClass = PRESENCE_DOT[currentUser?.presence] || PRESENCE_DOT.online;
 
   return (
-    <header className="h-12 w-full bg-[var(--sheet)] border-b border-[var(--rule-strong)] px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0 z-30">
-      {/* Left: LUMIO Wordmark + Live Socket Circle */}
-      <button
-        type="button"
-        onClick={() => onTabChange("inbox")}
-        title={isConnected ? "Socket connected" : "Socket offline"}
-        className="flex items-center gap-2 shrink-0 cursor-pointer"
-      >
-        <span className="font-serif-ledger text-[22px] leading-none font-medium tracking-[-0.02em] text-[var(--ink)]">
-          LUMIO
-        </span>
-        <svg
-          viewBox="0 0 10 10"
-          className="w-2.5 h-2.5 shrink-0"
-          aria-hidden="true"
+    <header className="h-14 w-full glass-panel glass-border-top rounded-none md:rounded-2xl border-x-0 border-t-0 md:border-x md:border-t px-4 flex items-center justify-between gap-3 shrink-0 z-30 transition-colors duration-200">
+      {/* Left: Brand LUMIO with Glowing Champagne-Gold Ring + LIVE Capsule Badge */}
+      <div className="flex items-center gap-3 shrink-0">
+        <button
+          type="button"
+          onClick={() => onTabChange("inbox")}
+          className="flex items-center gap-2.5 cursor-pointer group"
         >
-          <circle
-            cx="5"
-            cy="5"
-            r="3.75"
-            fill={isConnected ? "var(--signal)" : "none"}
-            stroke={isConnected ? "var(--signal)" : "var(--ink)"}
-            strokeWidth="1.25"
+          <span
+            className={`w-3 h-3 rounded-full border-2 transition ${
+              isConnected
+                ? "border-[var(--accent-gold)] shadow-[0_0_12px_var(--accent-gold)]"
+                : "border-[var(--text-muted)]"
+            }`}
           />
-        </svg>
-        <span className="sr-only">
-          {isConnected ? "Realtime connection active" : "Realtime connection offline"}
-        </span>
-      </button>
+          <span className="font-display text-2xl leading-none tracking-tight text-[var(--text-primary)]">
+            LUMIO
+          </span>
+        </button>
 
-      {/* Center: Mono Dateline + Navigation Tabs */}
-      <div className="hidden md:flex items-center gap-6 min-w-0">
-        <span className="hidden xl:inline font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] whitespace-nowrap">
-          {dateline}
-        </span>
-
-        <nav
-          aria-label="Primary sections"
-          className="flex items-center gap-5 shrink-0"
+        <span
+          title={isConnected ? "Socket connected" : "Connecting socket"}
+          className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-mono text-[10px] uppercase tracking-wider ${
+            isConnected
+              ? "border-[var(--border-gold-soft)] bg-[var(--accent-gold-tint)] text-[var(--accent-gold)]"
+              : "border-[var(--border-specular)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+          }`}
         >
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onTabChange(tab.id)}
-                className={`py-1 font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? "border-[var(--ink)] text-[var(--ink)] font-medium"
-                    : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              isConnected ? "bg-[var(--status-online)] animate-pulse" : "bg-[var(--text-muted)]"
+            }`}
+          />
+          {isConnected ? "LIVE · READY" : "SYNCING"}
+        </span>
       </div>
 
-      {/* Right: Underlined ⌘K Search Line, Theme Toggle, Alerts, 28px Initials Dropdown */}
-      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+      {/* Center: Segmented Glass Pill Switcher */}
+      <nav
+        aria-label="Workspace sections"
+        className="hidden md:flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] shrink-0"
+      >
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                isActive
+                  ? "bg-[var(--accent-gold-tint)] text-[var(--text-primary)] border-b-2 border-[var(--accent-gold)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Center-Right + Right: Search Capsule, Theme Toggle, Bell & Avatar Dropdown */}
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={onOpenSearch}
-          className="hidden sm:flex items-center justify-between w-36 lg:w-48 h-7 border-b border-[var(--rule-strong)] hover:border-[var(--signal)] text-left cursor-pointer transition-colors"
+          className="hidden lg:flex items-center justify-between w-56 xl:w-64 h-9 px-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[var(--text-secondary)] transition cursor-pointer"
         >
-          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] truncate">
-            SEARCH…
+          <span className="flex items-center gap-2 text-xs truncate">
+            <Search className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
+            <span className="truncate">Search threads, files...</span>
           </span>
-          <kbd className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] shrink-0 ml-2">
+          <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] text-[var(--text-secondary)] shrink-0">
             ⌘K
           </kbd>
         </button>
@@ -144,58 +129,35 @@ export default function TopCommandBar({
         <button
           type="button"
           onClick={onOpenSearch}
-          aria-label="Search conversations and messages"
-          className="sm:hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] border-b border-[var(--rule-strong)] pb-0.5 cursor-pointer"
+          aria-label="Search threads and files"
+          className="lg:hidden p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
         >
-          ⌘K
+          <Search className="w-4 h-4" />
         </button>
 
         <button
           type="button"
           onClick={toggleTheme}
-          aria-label={isDark ? "Switch to Paper light theme" : "Switch to Darkroom dark theme"}
-          className="font-mono text-[11px] uppercase tracking-[0.08em] cursor-pointer whitespace-nowrap"
+          aria-label={isLight ? "Switch to Spatial Obsidian Dark" : "Switch to Alabaster Warm Light"}
+          title={isLight ? "Spatial Obsidian Dark" : "Alabaster Warm Light"}
+          className="p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)] transition cursor-pointer"
         >
-          <span className="hidden lg:inline">
-            <span
-              className={
-                !isDark
-                  ? "text-[var(--ink)] underline underline-offset-4 decoration-2"
-                  : "text-[var(--ink-2)]"
-              }
-            >
-              PAPER
-            </span>
-            <span className="text-[var(--ink-2)] mx-1">/</span>
-            <span
-              className={
-                isDark
-                  ? "text-[var(--ink)] underline underline-offset-4 decoration-2"
-                  : "text-[var(--ink-2)]"
-              }
-            >
-              DARKROOM
-            </span>
-          </span>
-          <span className="lg:hidden text-[var(--ink)]">
-            {isDark ? "DARKROOM" : "PAPER"}
-          </span>
+          {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
         </button>
 
         <button
           type="button"
           onClick={() => onTabChange("settings")}
-          aria-label={`Alerts (${unreadAlerts})`}
-          className={`font-mono text-[11px] uppercase tracking-[0.08em] cursor-pointer whitespace-nowrap transition-colors ${
-            unreadAlerts > 0
-              ? "text-[var(--signal)] font-semibold"
-              : "text-[var(--ink-2)] hover:text-[var(--ink)]"
-          }`}
+          aria-label={`Notifications (${unreadAlerts})`}
+          className="relative p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
         >
-          {unreadAlerts > 0 ? `ALERTS (${unreadAlerts})` : "ALERTS (0)"}
+          <Bell className="w-4 h-4" />
+          {unreadAlerts > 0 && (
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--accent-gold)] shadow-[0_0_8px_var(--accent-gold)]" />
+          )}
         </button>
 
-        {/* 28px Square Initials + Dropdown */}
+        {/* Square-Rounded User Avatar + Dropdown */}
         <div ref={menuRef} className="relative">
           <button
             type="button"
@@ -203,7 +165,7 @@ export default function TopCommandBar({
             aria-expanded={menuOpen}
             aria-haspopup="menu"
             aria-label="Account menu"
-            className="w-7 h-7 rounded-[2px] border border-[var(--rule-strong)] bg-[var(--paper)] flex items-center justify-center font-mono text-[11px] font-medium uppercase text-[var(--ink)] overflow-hidden cursor-pointer hover:border-[var(--signal)] transition-colors"
+            className="relative w-8 h-8 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-gold-soft)] flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--text-primary)] overflow-hidden cursor-pointer hover:border-[var(--accent-gold)] transition"
           >
             {currentUser?.avatar?.url ? (
               <img
@@ -214,25 +176,28 @@ export default function TopCommandBar({
             ) : (
               currentUser?.initials || "U"
             )}
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ${presenceDotClass} ring-2 ring-[var(--bg-card-solid)]`}
+            />
           </button>
 
           {menuOpen && (
             <div
               role="menu"
-              className="absolute right-0 mt-2 w-56 bg-[var(--sheet)] border border-[var(--rule-strong)] rounded-[2px] divide-y divide-[var(--rule)] z-50"
+              className="absolute right-0 mt-2 w-56 glass-panel glass-border-top divide-y divide-[var(--border-specular)] z-50 overflow-hidden"
             >
               <div className="px-3.5 py-2.5">
-                <p className="font-serif-ledger text-base font-medium text-[var(--ink)] truncate">
-                  {currentUser?.name || "Account"}
+                <p className="font-display text-lg leading-tight text-[var(--text-primary)] truncate">
+                  {currentUser?.name || "Workspace User"}
                 </p>
                 {currentUser?.handle && (
-                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] truncate">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] truncate mt-0.5">
                     {currentUser.handle}
                   </p>
                 )}
               </div>
 
-              <div className="py-1">
+              <div className="p-1.5 space-y-0.5">
                 <button
                   type="button"
                   role="menuitem"
@@ -240,24 +205,28 @@ export default function TopCommandBar({
                     setMenuOpen(false);
                     onTabChange("settings");
                   }}
-                  className="w-full px-3.5 py-2 text-left font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] hover:bg-[var(--paper)] cursor-pointer transition-colors"
+                  className="w-full px-2.5 py-2 rounded-lg text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] inline-flex items-center gap-2 cursor-pointer transition"
                 >
-                  Settings &amp; Profile
+                  <Settings className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                  Profile &amp; Settings
                 </button>
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    toggleTheme();
-                  }}
-                  className="w-full px-3.5 py-2 text-left font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--paper)] cursor-pointer transition-colors"
+                  onClick={toggleTheme}
+                  className="w-full px-2.5 py-2 rounded-lg text-left text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] inline-flex items-center gap-2 cursor-pointer transition"
                 >
-                  Switch Theme ({isDark ? "Paper" : "Darkroom"})
+                  {isLight ? (
+                    <Moon className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                  ) : (
+                    <Sun className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                  )}
+                  {isLight ? "Obsidian Dark Mode" : "Alabaster Light Mode"}
                 </button>
               </div>
 
               {onLogout && (
-                <div className="py-1">
+                <div className="p-1.5">
                   <button
                     type="button"
                     role="menuitem"
@@ -265,8 +234,9 @@ export default function TopCommandBar({
                       setMenuOpen(false);
                       onLogout();
                     }}
-                    className="w-full px-3.5 py-2 text-left font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)] hover:bg-[var(--paper)] cursor-pointer transition-colors"
+                    className="w-full px-2.5 py-2 rounded-lg text-left text-xs text-[var(--status-unread)] hover:bg-[var(--status-unread-soft)] inline-flex items-center gap-2 cursor-pointer transition"
                   >
+                    <LogOut className="w-3.5 h-3.5" />
                     Sign Out
                   </button>
                 </div>

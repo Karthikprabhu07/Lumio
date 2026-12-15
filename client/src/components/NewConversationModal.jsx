@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X, Search, ArrowRight, Check, Users } from "lucide-react";
 import { searchUsersRequest } from "../services/chatService";
 import { useSocket } from "../context/SocketContext";
 
@@ -110,78 +111,81 @@ export default function NewConversationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[var(--overlay)] flex items-start justify-center pt-0 sm:pt-12 sm:px-4"
+      className="fixed inset-0 z-50 bg-[var(--backdrop-overlay)] backdrop-blur-sm flex items-start justify-center pt-12 sm:pt-20 px-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="New thread"
-        className="w-full max-w-lg bg-[var(--sheet)] border-b sm:border border-[var(--rule-strong)] sm:rounded-[2px] overflow-hidden"
+        className="w-full max-w-lg glass-panel glass-border-top overflow-hidden animate-msg-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 sm:px-5 h-12 border-b border-[var(--rule)] flex items-center justify-between">
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)]">
-            NEW THREAD
-          </span>
+        <div className="px-4 h-14 border-b border-[var(--border-specular)] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full border-2 border-[var(--accent-gold)] shadow-[0_0_8px_var(--accent-gold)]" />
+            <span className="font-display text-2xl text-[var(--text-primary)]">
+              New Thread
+            </span>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="font-mono text-[10px] uppercase tracking-[0.08em] px-1.5 py-0.5 rounded-[2px] border border-[var(--rule-strong)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] cursor-pointer transition-colors"
+            className="p-1.5 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer transition"
           >
-            ESC
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Underlined Tabs */}
-        <div className="px-4 sm:px-5 py-2 border-b border-[var(--rule)] bg-[var(--paper)] flex items-center gap-6">
-          <button
-            type="button"
-            onClick={() => {
-              setTab("direct");
-              setError("");
-            }}
-            className={`py-1 font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer ${
-              tab === "direct"
-                ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
-                : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
-            }`}
-          >
-            DIRECT THREAD
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab("group");
-              setError("");
-            }}
-            className={`py-1 font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer ${
-              tab === "group"
-                ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
-                : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
-            }`}
-          >
-            NEW GROUP
-          </button>
+        <div className="p-4 border-b border-[var(--border-specular)]">
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)]">
+            <button
+              type="button"
+              onClick={() => {
+                setTab("direct");
+                setError("");
+              }}
+              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                tab === "direct"
+                  ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              Direct Thread
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab("group");
+                setError("");
+              }}
+              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                tab === "group"
+                  ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              New Group
+            </button>
+          </div>
         </div>
 
         {error && (
-          <div
-            role="alert"
-            className="mx-4 sm:mx-5 mt-4 p-2.5 border border-[var(--signal)] rounded-[2px] bg-[var(--paper)] font-mono text-[11px] text-[var(--ink)]"
-          >
-            <span className="text-[var(--signal)] font-semibold mr-2">ERR</span>
-            {error}
+          <div className="mx-4 mt-4 p-3 rounded-xl bg-[var(--status-unread-soft)] border border-[var(--status-unread)]/50 text-xs text-[var(--text-primary)] flex items-center gap-2">
+            <span className="font-mono text-[10px] uppercase text-[var(--status-unread)]">
+              ERR
+            </span>
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleCreateGroup} className="p-4 sm:p-5 space-y-4">
+        <form onSubmit={handleCreateGroup} className="p-4 space-y-4">
           {tab === "group" && (
             <div className="space-y-3">
               <div>
-                <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                  GROUP TITLE
+                <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                  Group Name
                 </label>
                 <input
                   type="text"
@@ -190,22 +194,22 @@ export default function NewConversationModal({
                   maxLength={80}
                   value={groupName}
                   onChange={(e) => setGroupName(e.target.value)}
-                  placeholder="Editorial Desk"
-                  className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
+                  placeholder="Design System Lab"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                  DESCRIPTION (OPTIONAL)
+                <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                  Description (Optional)
                 </label>
                 <input
                   type="text"
                   maxLength={300}
                   value={groupDescription}
                   onChange={(e) => setGroupDescription(e.target.value)}
-                  placeholder="Purpose or working topic"
-                  className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
+                  placeholder="Topic, scope, or team purpose"
+                  className="w-full h-10 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
                 />
               </div>
 
@@ -216,10 +220,13 @@ export default function NewConversationModal({
                       key={member.id}
                       type="button"
                       onClick={() => toggleMember(member)}
-                      className="px-2 py-1 rounded-[2px] border border-[var(--rule-strong)] bg-[var(--paper)] font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)] hover:border-[var(--signal)] cursor-pointer inline-flex items-center gap-1.5"
+                      className="pl-2 pr-2.5 py-1 rounded-full bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-xs text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer hover:border-[var(--status-unread)] transition"
                     >
+                      <span className="w-4 h-4 rounded-full bg-[var(--bg-canvas)]/70 font-mono text-[9px] flex items-center justify-center">
+                        {member.initials}
+                      </span>
                       <span>{member.name}</span>
-                      <span className="text-[var(--signal)]">×</span>
+                      <X className="w-3 h-3 text-[var(--text-secondary)]" />
                     </button>
                   ))}
                 </div>
@@ -228,27 +235,30 @@ export default function NewConversationModal({
           )}
 
           <div>
-            <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-              {tab === "group" ? "ADD MEMBERS" : "DIRECTORY LOOKUP"}
+            <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              {tab === "group" ? "Add Members" : "Search People"}
             </label>
-            <input
-              autoFocus={tab === "direct"}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, @username, or email…"
-              className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
-            />
+            <div className="flex items-center gap-2.5 h-10 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus-within:border-[var(--border-gold-soft)] transition">
+              <Search className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
+              <input
+                autoFocus={tab === "direct"}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by name, @username, or email..."
+                className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+              />
+            </div>
           </div>
 
-          <div className="max-h-60 overflow-y-auto divide-y divide-[var(--rule)] border border-[var(--rule)] rounded-[2px] bg-[var(--paper)]">
+          <div className="max-h-60 overflow-y-auto divide-y divide-[var(--border-specular)] border border-[var(--border-specular)] rounded-xl bg-[var(--bg-elevated)]/50">
             {loadingUsers ? (
-              <p className="p-4 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-                SEARCHING DIRECTORY…
+              <p className="p-6 text-center font-mono text-[11px] uppercase text-[var(--text-secondary)]">
+                Searching directory...
               </p>
             ) : users.length === 0 ? (
-              <p className="p-4 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-                NO MATCHING USERS FOUND
+              <p className="p-6 text-center font-mono text-[11px] uppercase text-[var(--text-secondary)]">
+                No matching users found
               </p>
             ) : (
               users.map((u) => {
@@ -264,50 +274,40 @@ export default function NewConversationModal({
                     onClick={() =>
                       tab === "direct" ? handleSelectDirectUser(u) : toggleMember(u)
                     }
-                    className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
-                      checked
-                        ? "bg-[var(--ink)] text-[var(--paper)]"
-                        : "hover:bg-[var(--sheet)] text-[var(--ink)]"
+                    className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition cursor-pointer ${
+                      checked ? "bg-[var(--accent-gold-tint)]" : "hover:bg-[var(--bg-hover)]"
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <svg viewBox="0 0 10 10" className="w-2 h-2 shrink-0" aria-hidden="true">
-                        <circle
-                          cx="5"
-                          cy="5"
-                          r="3.75"
-                          fill={isOnline ? "var(--signal)" : "none"}
-                          stroke={isOnline ? "var(--signal)" : "var(--ink-2)"}
-                          strokeWidth="1.25"
-                        />
-                      </svg>
+                      <div className="relative w-9 h-9 rounded-xl bg-[var(--bg-canvas)]/60 border border-[var(--border-specular)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)] shrink-0">
+                        {u.initials}
+                        {isOnline && (
+                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--status-online)] ring-2 ring-[var(--bg-card-solid)]" />
+                        )}
+                      </div>
                       <div className="min-w-0">
-                        <p title={u.name} className="font-serif-ledger text-[16px] truncate">
+                        <p className="text-sm font-medium text-[var(--text-primary)] truncate">
                           {u.name}
                         </p>
-                        <p
-                          className={`font-mono text-[10px] uppercase truncate ${
-                            checked ? "text-[var(--paper)] opacity-75" : "text-[var(--ink-2)]"
-                          }`}
-                        >
+                        <p className="font-mono text-[10px] uppercase text-[var(--text-secondary)] truncate">
                           {u.handle}
                         </p>
                       </div>
                     </div>
 
                     {tab === "direct" ? (
-                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--signal)] shrink-0">
-                        OPEN →
+                      <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-[var(--accent-gold)]">
+                        Flow <ArrowRight className="w-3 h-3" />
                       </span>
                     ) : (
                       <span
-                        className={`font-mono text-[10px] uppercase tracking-[0.08em] px-1.5 py-0.5 border rounded-[2px] shrink-0 ${
+                        className={`w-5 h-5 rounded-md border flex items-center justify-center transition ${
                           checked
-                            ? "border-[var(--signal)] bg-[var(--signal)] text-[var(--signal-ink)]"
-                            : "border-[var(--rule-strong)] text-[var(--ink)]"
+                            ? "bg-[var(--accent-gold)] border-[var(--accent-gold)] text-[var(--accent-on-gold)]"
+                            : "border-[var(--border-strong)] bg-[var(--bg-canvas)]/50"
                         }`}
                       >
-                        {checked ? "ADDED" : "SELECT"}
+                        {checked && <Check className="w-3.5 h-3.5" />}
                       </span>
                     )}
                   </button>
@@ -320,9 +320,10 @@ export default function NewConversationModal({
             <button
               type="submit"
               disabled={submitting || !groupName.trim()}
-              className="w-full h-10 rounded-[2px] bg-[var(--signal)] disabled:opacity-40 text-[var(--signal-ink)] font-mono text-[11px] font-medium uppercase tracking-[0.08em] cursor-pointer"
+              className="w-full h-10 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] disabled:opacity-45 text-[var(--accent-on-gold)] text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
             >
-              {submitting ? "CREATING GROUP…" : "CREATE GROUP"}
+              <Users className="w-3.5 h-3.5" />
+              {submitting ? "Creating Group..." : "Create Group"}
             </button>
           )}
         </form>

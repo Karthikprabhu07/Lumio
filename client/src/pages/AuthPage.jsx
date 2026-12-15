@@ -1,34 +1,16 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, Eye, EyeOff, CheckCheck, Shield, Loader2, Sun, Moon } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 
-const AUTH_NOTES = [
-  {
-    code: "01",
-    title: "Session Persistence",
-    detail: "Authenticated via HttpOnly JWT cookie with seamless session restore.",
-  },
-  {
-    code: "02",
-    title: "Verified Room Membership",
-    detail: "Every channel read, write, and socket room join is authorized server-side.",
-  },
-  {
-    code: "03",
-    title: "Optimistic Type & File Ledger",
-    detail: "Instant local composition paired with durable MongoDB & Cloudinary storage.",
-  },
-];
-
 export default function AuthPage({ onAuthSuccess, initialMode }) {
   const { login, register } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const { isLight, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const isDark = theme === "dark";
   const resolvedInitialMode =
     initialMode || (searchParams.get("mode") === "register" ? "register" : "login");
 
@@ -84,117 +66,109 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--paper)] text-[var(--ink)] grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--rule)]">
-      {/* Left Broadsheet Specification */}
-      <div className="hidden lg:flex flex-col justify-between p-12 bg-[var(--sheet)]">
-        <div className="flex items-center gap-2">
-          <span className="font-serif-ledger text-[22px] leading-none font-medium tracking-[-0.02em]">
-            LUMIO
-          </span>
-          <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden="true">
-            <circle cx="5" cy="5" r="3.75" fill="var(--signal)" />
-          </svg>
+    <div className="min-h-[100dvh] bg-[var(--bg-canvas)] bg-bento-ambient text-[var(--text-primary)] grid grid-cols-1 lg:grid-cols-2 transition-colors duration-200">
+      {/* Left Spatial Obsidian Showcase */}
+      <div className="hidden lg:flex flex-col justify-between p-12 border-r border-[var(--border-specular)]">
+        <div className="flex items-center gap-2.5">
+          <span className="w-3 h-3 rounded-full border-2 border-[var(--accent-gold)] shadow-[0_0_12px_var(--accent-gold)]" />
+          <span className="font-display text-2xl tracking-tight">LUMIO</span>
         </div>
 
-        <div className="max-w-lg space-y-8">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)] mb-3">
-              LIGHT TABLE LEDGER
-            </p>
-            <h1 className="font-serif-ledger text-4xl xl:text-5xl font-normal tracking-[-0.02em] leading-[1.08] text-[var(--ink)]">
-              Focused real-time messaging for calm desks.
-            </h1>
-          </div>
+        <div className="space-y-8 max-w-lg">
+          <h1 className="font-display text-5xl font-normal tracking-tight leading-[1.06]">
+            Focused messaging, rendered on frosted obsidian.
+          </h1>
 
-          <div className="divide-y divide-[var(--rule)] border-t border-b border-[var(--rule)]">
-            {AUTH_NOTES.map((item) => (
-              <div key={item.code} className="py-4 grid grid-cols-[44px_1fr] gap-3 items-baseline">
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--signal)]">
-                  {item.code}
+          <div className="space-y-3">
+            <div className="rounded-xl border border-[var(--border-specular)] bg-[var(--bg-elevated)]/55 p-4 text-sm animate-msg-in">
+              <p className="font-mono text-[10px] uppercase text-[var(--accent-gold)] mb-1">
+                CHRONOLOGICAL FLOW • VERIFIED SESSION
+              </p>
+              <p className="text-[var(--text-secondary)]">
+                JWT handshake authentication, encrypted HttpOnly cookies, and instant Socket.IO rooms persisted directly to MongoDB Atlas.
+              </p>
+            </div>
+
+            <div className="border-l-[3px] border-l-[var(--accent-gold)] pl-4 pr-4 py-3 bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)]/45 rounded-r-xl rounded-l-sm text-sm animate-msg-in">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="px-1.5 py-0.5 rounded bg-[var(--accent-gold-badge)] text-[var(--accent-gold)] font-mono text-[9px] font-semibold">
+                  YOU
                 </span>
-                <div>
-                  <p className="font-serif-ledger text-lg text-[var(--ink)]">{item.title}</p>
-                  <p className="font-serif-ledger text-sm text-[var(--ink-2)] mt-0.5">
-                    {item.detail}
-                  </p>
-                </div>
+                <CheckCheck className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
               </div>
-            ))}
+              <p className="text-[var(--text-primary)]">
+                Zero-latency typing, media attachments, and contact dossiers synced seamlessly across devices.
+              </p>
+            </div>
           </div>
         </div>
 
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-          JWT SESSION · BCRYPT HASHED CREDENTIALS
+        <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)]">
+          SPATIAL OBSIDIAN &amp; CHAMPAGNE GOLD • STANDARD SECURE MESSAGING
         </p>
       </div>
 
-      {/* Right Entry Sheet */}
-      <div className="relative flex flex-col justify-center items-center p-5 sm:p-10 bg-[var(--paper)]">
-        <div className="w-full max-w-md flex items-center justify-between mb-6">
-          <div className="lg:hidden flex items-center gap-2">
-            <span className="font-serif-ledger text-[22px] leading-none font-medium tracking-[-0.02em]">
-              LUMIO
-            </span>
-            <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" aria-hidden="true">
-              <circle cx="5" cy="5" r="3.75" fill="var(--signal)" />
-            </svg>
-          </div>
-          <span className="hidden lg:inline font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-            SIGN IN / REGISTER
-          </span>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDark ? "Switch to Paper light theme" : "Switch to Darkroom dark theme"}
-            className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] border-b border-[var(--rule-strong)] pb-0.5 cursor-pointer"
-          >
-            {isDark ? "DARKROOM" : "PAPER"}
-          </button>
-        </div>
+      {/* Right Frosted Auth Card */}
+      <div className="relative flex items-center justify-center p-5 sm:p-10">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={isLight ? "Switch to Spatial Obsidian Dark" : "Switch to Alabaster Warm Light"}
+          className="absolute top-5 right-5 p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] hover:border-[var(--border-gold-soft)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)] cursor-pointer transition"
+        >
+          {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+        </button>
 
-        <div className="w-full max-w-md bg-[var(--sheet)] border border-[var(--rule-strong)] rounded-[2px] p-6 sm:p-8 space-y-6">
+        <div className="w-full max-w-md glass-panel glass-border-top p-6 sm:p-8 space-y-6 animate-msg-in">
+          <div className="lg:hidden flex items-center gap-2.5">
+            <span className="w-3 h-3 rounded-full border-2 border-[var(--accent-gold)] shadow-[0_0_10px_var(--accent-gold)]" />
+            <span className="font-display text-2xl tracking-tight">LUMIO</span>
+          </div>
+
           <div>
-            <h2 className="font-serif-ledger text-[28px] leading-tight text-[var(--ink)]">
-              {mode === "login" ? "Welcome back" : "Open an account"}
+            <h2 className="font-display text-3xl text-[var(--text-primary)] tracking-tight">
+              {mode === "login" ? "Welcome back" : "Create your workspace"}
             </h2>
-            <p className="font-serif-ledger text-[15px] text-[var(--ink-2)] mt-1">
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
               {mode === "login"
-                ? "Sign in to continue to your live correspondence ledger."
-                : "Register to start private threads and group rooms."}
+                ? "Sign in to open your real-time conversation flows."
+                : "Register an account to start direct flows and group channels."}
             </p>
           </div>
 
-          <div className="flex items-center gap-6 border-b border-[var(--rule)]">
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)]">
             <button
               type="button"
               onClick={() => handleModeChange("login")}
-              className={`pb-2 font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer ${
+              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 mode === "login"
-                  ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
-                  : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                  ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              SIGN IN
+              Sign In
             </button>
             <button
               type="button"
               onClick={() => handleModeChange("register")}
-              className={`pb-2 font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer ${
+              className={`py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 mode === "register"
-                  ? "border-[var(--ink)] text-[var(--ink)] font-semibold"
-                  : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                  ? "bg-[var(--accent-gold-tint)] border border-[var(--border-gold-soft)] text-[var(--accent-gold)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              CREATE ACCOUNT
+              Create Account
             </button>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="p-3 border border-[var(--signal)] rounded-[2px] bg-[var(--paper)] font-mono text-[11px] text-[var(--ink)] flex items-start gap-2"
+              className="p-3.5 rounded-xl bg-[var(--status-unread-soft)] border border-[var(--status-unread)]/50 text-xs text-[var(--text-primary)] flex items-start gap-2.5 animate-msg-in"
             >
-              <span className="text-[var(--signal)] font-semibold shrink-0">ERR</span>
+              <span className="font-mono text-[10px] uppercase text-[var(--status-unread)] pt-0.5 shrink-0 font-semibold">
+                ERR
+              </span>
               <span>{error}</span>
             </div>
           )}
@@ -203,8 +177,8 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
             {mode === "register" && (
               <>
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                    FULL NAME
+                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                    Full Name
                   </label>
                   <input
                     type="text"
@@ -214,14 +188,14 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
                     autoComplete="name"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Your full name"
-                    className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
+                    placeholder="Your name"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                    USERNAME
+                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                    Username
                   </label>
                   <input
                     type="text"
@@ -231,16 +205,16 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
                     autoComplete="username"
                     value={form.username}
                     onChange={(e) => setForm({ ...form, username: e.target.value })}
-                    placeholder="handle"
-                    className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-2)] focus:outline-none"
+                    placeholder="username"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
                   />
                 </div>
               </>
             )}
 
             <div>
-              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                EMAIL ADDRESS
+              <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                Email
               </label>
               <input
                 type="email"
@@ -249,13 +223,13 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="you@example.com"
-                className="w-full h-10 px-3 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
+                className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
               />
             </div>
 
             <div>
-              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] mb-1">
-                PASSWORD
+              <label className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                Password
               </label>
               <div className="relative">
                 <input
@@ -265,16 +239,16 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Minimum 6 characters"
-                  className="w-full h-10 pl-3 pr-16 rounded-[2px] bg-[var(--paper)] border border-[var(--rule-strong)] focus:border-[var(--signal)] font-serif-ledger text-base text-[var(--ink)] placeholder:italic placeholder:text-[var(--ink-2)] focus:outline-none"
+                  placeholder="••••••••"
+                  className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-specular)] focus:border-[var(--border-gold-soft)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)] hover:text-[var(--ink)] cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--accent-gold)] cursor-pointer"
                 >
-                  {showPassword ? "HIDE" : "SHOW"}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -282,21 +256,26 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-10 mt-2 rounded-[2px] bg-[var(--signal)] disabled:opacity-50 text-[var(--signal-ink)] font-mono text-[11px] font-medium uppercase tracking-[0.08em] cursor-pointer"
+              className="w-full h-11 mt-2 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] disabled:opacity-60 text-[var(--accent-on-gold)] text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-[0_0_20px_var(--accent-gold-glow)]"
             >
-              {submitting
-                ? mode === "login"
-                  ? "SIGNING IN…"
-                  : "CREATING ACCOUNT…"
-                : mode === "login"
-                  ? "SIGN IN TO LUMIO →"
-                  : "CREATE LUMIO ACCOUNT →"}
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {mode === "login" ? "Signing In..." : "Creating Account..."}
+                </>
+              ) : (
+                <>
+                  {mode === "login" ? "Sign In to Lumio" : "Create Lumio Account"}
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           </form>
 
-          <p className="pt-4 border-t border-[var(--rule)] font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-            JWT PROTECTED · BCRYPT HASHED CREDENTIALS
-          </p>
+          <div className="pt-4 border-t border-[var(--border-specular)] flex items-center gap-2 font-mono text-[10px] uppercase text-[var(--text-secondary)]">
+            <Shield className="w-3.5 h-3.5 text-[var(--accent-gold)] shrink-0" />
+            <span>JWT Protected • bcrypt Hashed Credentials</span>
+          </div>
         </div>
       </div>
     </div>

@@ -3,18 +3,16 @@ import { useAuth } from "../context/AuthContext";
 
 export function SessionLoadingScreen() {
   return (
-    <div className="min-h-[100dvh] bg-[var(--paper)] text-[var(--ink)] flex flex-col justify-center px-6 sm:px-12">
-      <div className="max-w-md border-l-2 border-[var(--signal)] pl-4 space-y-2">
-        <div className="flex items-center gap-2.5">
-          <span className="font-serif-ledger text-[22px] font-medium tracking-[-0.02em]">
-            LUMIO
-          </span>
-          <span className="inline-block w-2 h-2 bg-[var(--signal)]" />
-        </div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-2)]">
-          VERIFYING SESSION LEDGER…
-        </p>
+    <div className="min-h-[100dvh] bg-[var(--bg-canvas)] bg-bento-ambient text-[var(--text-primary)] flex flex-col items-center justify-center gap-4">
+      <div className="flex items-center gap-3">
+        <span className="w-3 h-3 rounded-full border-2 border-[var(--accent-gold)] shadow-[0_0_12px_var(--accent-gold)]" />
+        <span className="font-display text-3xl tracking-tight text-[var(--text-primary)]">
+          LUMIO
+        </span>
       </div>
+      <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+        RESTORING SESSION
+      </p>
     </div>
   );
 }
