@@ -73,7 +73,7 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
           <img
             src="/lumio-icon.png"
             alt="Lumio"
-            className="w-8 h-8 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+            className="w-8 h-8 rounded-lg object-cover shrink-0"
           />
           <span className="text-lg font-semibold tracking-tight">LUMIO</span>
         </div>
@@ -128,7 +128,7 @@ export default function AuthPage({ onAuthSuccess, initialMode }) {
             <img
               src="/lumio-icon.png"
               alt="Lumio"
-              className="w-8 h-8 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+              className="w-8 h-8 rounded-lg object-cover shrink-0"
             />
             <span className="text-lg font-semibold tracking-tight">LUMIO</span>
           </div>

@@ -1,46 +1,23 @@
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
+
 const DESKTOP_NOTIFICATIONS_KEY = "lumio_desktop_notifications";
+const ANDROID_CHANNEL_ID = "lumio_messages";
+
+let channelReadyPromise = null;
+let swRegistrationPromise = null;
 
 function isNativeCapacitor() {
-  return typeof window !== "undefined" && Boolean(window.Capacitor?.isNativePlatform?.());
-}
-
-function getCapacitorLocalNotifications() {
-  if (typeof window === "undefined") return null;
-  return window.Capacitor?.Plugins?.LocalNotifications || null;
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
 }
 
 export function isNotificationSupported() {
   if (typeof window === "undefined") return false;
-  return "Notification" in window || Boolean(getCapacitorLocalNotifications());
-}
-
-export function getNotificationPermission() {
-  if (typeof window === "undefined") return "unsupported";
-  if (isNativeCapacitor()) {
-    return getCapacitorLocalNotifications() ? "native" : "in-app";
-  }
-  if (!("Notification" in window)) return "unsupported";
-  return window.Notification.permission;
-}
-
-export async function resolveNotificationPermission() {
-  if (typeof window === "undefined") return "unsupported";
-
-  const localNotifs = getCapacitorLocalNotifications();
-  if (isNativeCapacitor()) {
-    if (!localNotifs?.checkPermissions) return "in-app";
-    try {
-      const res = await localNotifs.checkPermissions();
-      if (res?.display === "granted") return "granted";
-      if (res?.display === "denied") return "denied";
-      return "default";
-    } catch {
-      return "in-app";
-    }
-  }
-
-  if (!("Notification" in window)) return "unsupported";
-  return window.Notification.permission;
+  return isNativeCapacitor() || "Notification" in window || "serviceWorker" in navigator;
 }
 
 export function isSystemNotificationsEnabled() {
@@ -61,16 +38,78 @@ export function setSystemNotificationsEnabled(enabled) {
   }
 }
 
+export async function ensureNotificationChannel() {
+  if (!isNativeCapacitor()) return;
+  if (!channelReadyPromise) {
+    channelReadyPromise = LocalNotifications.createChannel({
+      id: ANDROID_CHANNEL_ID,
+      name: "Messages",
+      description: "Incoming encrypted messages",
+      importance: 5,
+      visibility: 1,
+      // Omit custom sound name so Android uses the default system notification tone
+      vibration: true,
+    }).catch((err) => {
+      channelReadyPromise = null;
+      throw err;
+    });
+  }
+  try {
+    await channelReadyPromise;
+  } catch {
+    // Ignore if platform doesn't support notification channels (e.g. iOS)
+  }
+}
+
+export async function registerNotificationServiceWorker() {
+  if (isNativeCapacitor()) return null;
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+
+  if (!swRegistrationPromise) {
+    swRegistrationPromise = navigator.serviceWorker
+      .register("/sw.js")
+      .catch(() => {
+        swRegistrationPromise = null;
+        return null;
+      });
+  }
+  return swRegistrationPromise;
+}
+
+export function getNotificationPermission() {
+  if (typeof window === "undefined") return "unsupported";
+  if (isNativeCapacitor()) return "native";
+  if (!("Notification" in window)) return "unsupported";
+  return window.Notification.permission;
+}
+
+export async function resolveNotificationPermission() {
+  if (typeof window === "undefined") return "unsupported";
+
+  if (isNativeCapacitor()) {
+    try {
+      const res = await LocalNotifications.checkPermissions();
+      if (res?.display === "granted") return "granted";
+      if (res?.display === "denied") return "denied";
+      return "default";
+    } catch {
+      return "in-app";
+    }
+  }
+
+  if (!("Notification" in window)) return "unsupported";
+  return window.Notification.permission;
+}
+
 export async function requestNotificationPermission() {
   if (typeof window === "undefined") return "unsupported";
 
-  const localNotifs = getCapacitorLocalNotifications();
   if (isNativeCapacitor()) {
-    if (!localNotifs?.requestPermissions) return "in-app";
     try {
-      const current = await localNotifs.checkPermissions?.();
+      await ensureNotificationChannel();
+      const current = await LocalNotifications.checkPermissions();
       if (current?.display === "granted") return "granted";
-      const result = await localNotifs.requestPermissions();
+      const result = await LocalNotifications.requestPermissions();
       if (result?.display === "granted") return "granted";
       if (result?.display === "denied") return "denied";
       return "default";
@@ -78,6 +117,8 @@ export async function requestNotificationPermission() {
       return "in-app";
     }
   }
+
+  await registerNotificationServiceWorker();
 
   if (!("Notification" in window)) return "unsupported";
 
@@ -93,35 +134,84 @@ export async function requestNotificationPermission() {
   }
 }
 
-export function subscribeNotificationClicks(onSelect) {
-  const localNotifs = getCapacitorLocalNotifications();
-  if (!isNativeCapacitor() || !localNotifs?.addListener) {
-    return () => {};
+export async function initializeNotifications() {
+  if (typeof window === "undefined") return "unsupported";
+
+  if (isNativeCapacitor()) {
+    await ensureNotificationChannel();
+    if (!isSystemNotificationsEnabled()) {
+      return resolveNotificationPermission();
+    }
+    return requestNotificationPermission();
   }
 
-  let handle = null;
-  Promise.resolve(
-    localNotifs.addListener("localNotificationActionPerformed", (event) => {
-      const cid = event?.notification?.extra?.conversationId;
-      if (cid && typeof onSelect === "function") {
-        onSelect(String(cid));
-      }
-    })
-  )
-    .then((h) => {
-      handle = h;
-    })
-    .catch(() => {});
+  await registerNotificationServiceWorker();
+
+  if (
+    isSystemNotificationsEnabled() &&
+    "Notification" in window &&
+    window.Notification.permission === "default"
+  ) {
+    try {
+      return await window.Notification.requestPermission();
+    } catch {
+      return window.Notification.permission || "default";
+    }
+  }
+
+  return resolveNotificationPermission();
+}
+
+export function subscribeNotificationClicks(onSelect) {
+  let nativeHandle = null;
+
+  if (isNativeCapacitor()) {
+    Promise.resolve(
+      LocalNotifications.addListener("localNotificationActionPerformed", (event) => {
+        const cid = event?.notification?.extra?.conversationId;
+        if (cid && typeof onSelect === "function") {
+          onSelect(String(cid));
+        }
+      })
+    )
+      .then((handle) => {
+        nativeHandle = handle;
+      })
+      .catch(() => {});
+  }
+
+  const handleSwMessage = (event) => {
+    if (
+      event?.data?.type === "LUMIO_OPEN_CONVERSATION" &&
+      event.data.conversationId &&
+      typeof onSelect === "function"
+    ) {
+      onSelect(String(event.data.conversationId));
+    }
+  };
+
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", handleSwMessage);
+  }
 
   return () => {
-    if (handle?.remove) {
-      Promise.resolve(handle.remove()).catch(() => {});
+    if (nativeHandle?.remove) {
+      Promise.resolve(nativeHandle.remove()).catch(() => {});
+    }
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.removeEventListener("message", handleSwMessage);
     }
   };
 }
 
-export async function showSystemNotification({ title, body, conversationId, onSelect }) {
-  if (!isSystemNotificationsEnabled()) return false;
+export async function showSystemNotification({
+  title,
+  body,
+  conversationId,
+  onSelect,
+  bypassEnabledCheck = false,
+}) {
+  if (!bypassEnabledCheck && !isSystemNotificationsEnabled()) return false;
   if (typeof window === "undefined") return false;
 
   const safeTitle = String(title || "New message");
@@ -129,26 +219,32 @@ export async function showSystemNotification({ title, body, conversationId, onSe
   const safeConvId = conversationId ? String(conversationId) : "";
   const tag = safeConvId ? `lumio-${safeConvId}` : "lumio-message";
 
-  const localNotifs = getCapacitorLocalNotifications();
-  if (isNativeCapacitor() && localNotifs?.schedule) {
+  if (isNativeCapacitor()) {
     try {
-      const perm = await localNotifs.checkPermissions?.();
-      if (!perm || perm.display === "granted") {
-        await localNotifs.schedule({
-          notifications: [
-            {
-              id: (Date.now() % 2147483647) || 1,
-              title: safeTitle,
-              body: safeBody,
-              schedule: { at: new Date(Date.now() + 100) },
-              extra: { conversationId: safeConvId },
-            },
-          ],
-        });
-        return true;
+      await ensureNotificationChannel();
+      const perm = await LocalNotifications.checkPermissions();
+      if (perm?.display !== "granted") {
+        return false;
       }
+
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: Math.floor(Date.now() % 2147483647) || 1,
+            title: safeTitle,
+            body: safeBody,
+            channelId: ANDROID_CHANNEL_ID,
+            autoCancel: true,
+            foreground: true,
+            // Avoid opening Android exact-alarm Settings screen for instant chat alerts
+            isExactNotification: false,
+            extra: { conversationId: safeConvId },
+          },
+        ],
+      });
+      return true;
     } catch {
-      // Fall through cleanly
+      return false;
     }
   }
 
@@ -159,7 +255,9 @@ export async function showSystemNotification({ title, body, conversationId, onSe
     window.Notification.permission === "granted"
   ) {
     try {
-      const registration = await navigator.serviceWorker.getRegistration();
+      const registration =
+        (await navigator.serviceWorker.getRegistration()) ||
+        (await registerNotificationServiceWorker());
       if (registration && typeof registration.showNotification === "function") {
         await registration.showNotification(safeTitle, {
           body: safeBody,
@@ -199,7 +297,7 @@ export async function showSystemNotification({ title, body, conversationId, onSe
 
       return true;
     } catch {
-      // Mobile browsers throw Illegal constructor on new Notification()
+      // Android Chrome throws Illegal constructor on direct new Notification()
       return false;
     }
   }

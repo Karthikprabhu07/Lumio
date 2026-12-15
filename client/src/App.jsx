@@ -18,6 +18,7 @@ import { useSocket } from "./context/SocketContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { playIncomingChime } from "./utils/soundEngine";
 import {
+  initializeNotifications,
   isSystemNotificationsEnabled,
   showSystemNotification,
   subscribeNotificationClicks,
@@ -622,8 +623,14 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
             knownConv?.type === "group"
               ? `${senderLabel} in ${knownConv.name}`
               : senderLabel;
+          const rawContent = resolvedMessage.content;
+          const previewContent =
+            resolvedMessage.isEncrypted &&
+            (!rawContent || rawContent === "[Encrypted on another device]")
+              ? "Encrypted message"
+              : rawContent;
           const notifBody =
-            resolvedMessage.content ||
+            previewContent ||
             (resolvedMessage.attachment?.name
               ? `Sent ${resolvedMessage.attachment.name}`
               : "New message");
@@ -1092,6 +1099,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
   }, [emitRead]);
 
   useEffect(() => {
+    void initializeNotifications();
     const unsubscribeNotifClicks = subscribeNotificationClicks((cid) => {
       if (cid) selectConversationRef.current?.(cid);
     });

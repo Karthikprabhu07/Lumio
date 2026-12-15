@@ -73,7 +73,7 @@ export default function ConversationSidebar({
             <img
               src="/lumio-icon.png"
               alt="Lumio"
-              className="w-7 h-7 md:w-6 md:h-6 rounded-xl object-cover border border-[var(--bevel-top)] shrink-0"
+              className="w-7 h-7 md:w-6 md:h-6 rounded-lg object-cover shrink-0"
             />
             <span className="font-semibold tracking-tight text-base md:text-sm text-[var(--text-primary)]">
               LUMIO

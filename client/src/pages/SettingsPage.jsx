@@ -22,6 +22,7 @@ import {
   requestNotificationPermission,
   resolveNotificationPermission,
   setSystemNotificationsEnabled,
+  showSystemNotification,
 } from "../utils/notificationManager";
 
 const SECTIONS = [
@@ -59,6 +60,7 @@ export default function SettingsPage({ currentUser }) {
     getNotificationPermission()
   );
   const [notifHint, setNotifHint] = useState("");
+  const [testingNotif, setTestingNotif] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -118,12 +120,48 @@ export default function SettingsPage({ currentUser }) {
 
     if (permission === "denied") {
       setNotifHint(
-        "Blocked in browser site settings — in-app Quartz banner & chime alerts remain active."
+        "Blocked in browser/device settings — in-app Quartz banner & chime alerts remain active."
       );
     } else if (permission === "unsupported" || permission === "in-app") {
       setNotifHint(
         "OS push unavailable in this view — in-app Quartz banner & chime alerts are active."
       );
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    setError("");
+    setNotifHint("");
+    setTestingNotif(true);
+    try {
+      setSystemNotificationsEnabled(true);
+      setSystemNotifEnabled(true);
+      const permission = await requestNotificationPermission();
+      setNotifPermission(permission);
+
+      if (permission === "denied") {
+        setNotifHint(
+          "Permission blocked in OS/browser settings — enable notifications for Lumio in system settings."
+        );
+        return;
+      }
+
+      const delivered = await showSystemNotification({
+        title: "Lumio",
+        body: "Test notification • Delivery is active on this device.",
+        conversationId: "",
+        bypassEnabledCheck: true,
+      });
+
+      if (delivered) {
+        setNotifHint("Test notification sent — check your status bar or notification tray.");
+      } else {
+        setNotifHint(
+          "OS notification prompt requires browser permission or native device support."
+        );
+      }
+    } finally {
+      setTestingNotif(false);
     }
   };
 
@@ -544,16 +582,29 @@ export default function SettingsPage({ currentUser }) {
                       <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
                       <p className="text-xs text-[var(--text-secondary)]">{sub}</p>
                     </div>
-                    <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="flex items-center gap-2.5 flex-wrap shrink-0">
                       {key === "soundAlerts" && (
-                        <button
-                          type="button"
-                          onClick={() => playIncomingChime({ force: true })}
-                          className="min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-primary)] font-mono text-[10px] uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition"
-                        >
-                          <Volume2 className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                          <span>Test Chime</span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => playIncomingChime({ force: true })}
+                            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-primary)] font-mono text-[10px] uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition"
+                          >
+                            <Volume2 className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                            <span>Test Chime</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSendTestNotification}
+                            disabled={testingNotif}
+                            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] disabled:opacity-60 text-[var(--text-primary)] font-mono text-[10px] uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition"
+                          >
+                            <Bell className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                            <span>
+                              {testingNotif ? "Sending..." : "Send Test Notification"}
+                            </span>
+                          </button>
+                        </>
                       )}
                       <button
                         type="button"
