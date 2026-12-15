@@ -2,22 +2,14 @@ import { io } from "socket.io-client";
 import { getAuthToken } from "../services/api";
 import { resolveSocketUrl } from "../utils/platform";
 
-const getResolvedSocketUrl = () => {
-  const url = resolveSocketUrl();
-  if (!url) {
-    throw new Error(
-      "VITE_SOCKET_URL (or VITE_API_URL) must be configured in client environment"
-    );
-  }
-  return url;
-};
+export const SOCKET_URL = resolveSocketUrl();
 
 let socketInstance = null;
 
 export const getSocketClient = () => {
   const token = getAuthToken();
   if (!socketInstance) {
-    socketInstance = io(getResolvedSocketUrl(), {
+    socketInstance = io(resolveSocketUrl() || SOCKET_URL, {
       withCredentials: true,
       auth: { token },
       autoConnect: false,

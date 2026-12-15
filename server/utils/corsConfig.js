@@ -1,11 +1,20 @@
 const normalizeOrigin = (value = "") => String(value).trim().replace(/\/+$/, "");
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://lumio-eight-iota.vercel.app",
+  "https://localhost",
+  "capacitor://localhost",
+  "http://localhost",
+];
+
 export const getAllowedOrigins = () => {
   const raw = process.env.CLIENT_URL || "";
-  return raw
+  const envOrigins = raw
     .split(",")
     .map(normalizeOrigin)
     .filter(Boolean);
+
+  return Array.from(new Set([...envOrigins, ...DEFAULT_ALLOWED_ORIGINS]));
 };
 
 export const corsOriginValidator = (origin, callback) => {
