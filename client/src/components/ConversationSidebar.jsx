@@ -222,14 +222,22 @@ export default function ConversationSidebar({
                     : "border border-transparent hover:bg-[var(--hover-surface)]/75"
                 }`}
               >
-                {isGroup && groupChips.length > 0 ? (
+                {isGroup && !conv.avatarUrl && groupChips.length > 0 ? (
                   <div className="flex items-center shrink-0">
                     {groupChips.map((m, idx) => (
                       <div
                         key={m.id || idx}
-                        className="w-7 h-7 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-[9px] font-semibold text-[var(--text-primary)] -ml-2 first:ml-0"
+                        className="w-7 h-7 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-[9px] font-semibold text-[var(--text-primary)] -ml-2 first:ml-0 overflow-hidden"
                       >
-                        {m.initials}
+                        {m.avatarUrl || m.avatar?.url ? (
+                          <img
+                            src={m.avatarUrl || m.avatar?.url}
+                            alt={m.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          m.initials
+                        )}
                       </div>
                     ))}
                   </div>
@@ -241,7 +249,15 @@ export default function ConversationSidebar({
                         : "border-[var(--bevel-bottom)]"
                     }`}
                   >
-                    {conv.initials}
+                    {conv.avatarUrl ? (
+                      <img
+                        src={conv.avatarUrl}
+                        alt={conv.name}
+                        className="w-full h-full rounded-full object-cover"
+                      />
+                    ) : (
+                      conv.initials
+                    )}
                     {conv.online && !isGroup && (
                       <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#10B981] ring-2 ring-[var(--panel-solid)]" />
                     )}

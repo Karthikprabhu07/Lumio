@@ -42,10 +42,20 @@ export const createGroupChatRequest = ({ name, description = "", memberIds = [] 
   });
 
 export const updateGroupRequest = (conversationId, payload) =>
-  apiRequest(`/conversations/${conversationId}`, {
-    method: "PATCH",
+  apiRequest(`/conversations/${conversationId}/group`, {
+    method: "PUT",
     body: JSON.stringify(payload),
   });
+
+export const uploadGroupAvatarRequest = (conversationId, file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return apiRequest(`/conversations/${conversationId}/avatar`, {
+    method: "POST",
+    body: formData,
+  });
+};
 
 export const addGroupMembersRequest = (conversationId, memberIds) =>
   apiRequest(`/conversations/${conversationId}/members`, {

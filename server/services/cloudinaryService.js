@@ -64,13 +64,24 @@ export const uploadAttachmentToCloudinary = async (file) => {
   };
 };
 
-export const uploadAvatarToCloudinary = async (file, previousPublicId = "") => {
+export const uploadAvatarToCloudinary = async (
+  file,
+  previousPublicId = "",
+  { isGroup = false } = {}
+) => {
   ensureCloudinaryConfigured();
 
   const result = await uploadBufferStream(file.buffer, {
-    folder: "lumio/avatars",
+    folder: isGroup ? "lumio/group-avatars" : "lumio/avatars",
     resource_type: "image",
-    transformation: [{ width: 320, height: 320, crop: "fill", gravity: "face" }],
+    transformation: [
+      {
+        width: 320,
+        height: 320,
+        crop: "fill",
+        gravity: isGroup ? "auto" : "face",
+      },
+    ],
   });
 
   if (previousPublicId) {

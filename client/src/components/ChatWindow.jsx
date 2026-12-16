@@ -53,6 +53,7 @@ export default function ChatWindow({
   onStopTyping,
   onLoadOlder,
   onBackMobile,
+  onOpenInfo,
   onToggleInfo,
   onInviteMember,
   onNewChat,
@@ -138,6 +139,8 @@ export default function ChatWindow({
   const displayedMessages = searchResults !== null ? searchResults : messages;
   const memberCount = conversation.members?.length || 0;
 
+  const handleHeaderInfoOpen = onOpenInfo || onToggleInfo;
+
   return (
     <section className="relative flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col h-full min-h-0 w-full min-w-0 overflow-hidden transition-colors duration-200">
       {/* Uncluttered Stage Header */}
@@ -153,56 +156,89 @@ export default function ChatWindow({
               <ArrowLeft className="w-5 h-5" />
             </button>
 
-            <div className="shrink-0">
-              {conversation.avatarUrl ? (
-                <img
-                  src={conversation.avatarUrl}
-                  alt={conversation.name}
-                  className="w-9 h-9 shrink-0 rounded-full object-cover border border-[var(--bevel-top)]"
-                />
-              ) : (
-                <div className="w-9 h-9 shrink-0 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)]">
-                  {conversation.initials}
-                </div>
-              )}
-            </div>
-
-            <div className="min-w-0 flex-1 flex flex-col justify-center">
-              <h2
-                title={conversation.name}
-                className="text-[15px] font-semibold leading-tight truncate text-[var(--text-primary)]"
+            {isGroup ? (
+              <button
+                type="button"
+                onClick={handleHeaderInfoOpen}
+                title="Open group info"
+                className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-xl hover:bg-[var(--hover-surface)]/50 py-1 px-1 -mx-1 transition cursor-pointer"
               >
-                {conversation.name}
-              </h2>
-              <div className="text-[11px] leading-tight truncate flex items-center gap-1.5 mt-0.5 whitespace-nowrap overflow-hidden">
-                {isGroup ? (
-                  <span className="text-[var(--text-muted)] shrink-0">
-                    {memberCount} {memberCount === 1 ? "member" : "members"}
-                  </span>
-                ) : (
-                  <span
-                    className={
-                      conversation.online
-                        ? "text-[#10B981] font-medium shrink-0"
-                        : "text-[var(--text-muted)] shrink-0"
-                    }
+                <div className="shrink-0">
+                  {conversation.avatarUrl ? (
+                    <img
+                      src={conversation.avatarUrl}
+                      alt={conversation.name}
+                      className="w-9 h-9 shrink-0 rounded-full object-cover border border-[var(--bevel-top)]"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 shrink-0 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)]">
+                      {conversation.initials}
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 flex flex-col justify-center">
+                  <h2
+                    title={conversation.name}
+                    className="text-[15px] font-semibold leading-tight truncate text-[var(--text-primary)]"
                   >
-                    {conversation.online ? "Online" : "Offline"}
-                  </span>
-                )}
-                {!isGroup && conversation.otherUserPublicKey && (
-                  <>
-                    <span aria-hidden="true" className="text-[var(--text-muted)] shrink-0">
-                      •
+                    {conversation.name}
+                  </h2>
+                  <div className="text-[11px] leading-tight truncate flex items-center gap-1.5 mt-0.5 whitespace-nowrap overflow-hidden">
+                    <span className="text-[var(--text-muted)] shrink-0">
+                      {memberCount} {memberCount === 1 ? "member" : "members"}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[var(--text-muted)] min-w-0 truncate">
-                      <Lock className="w-2.5 h-2.5 shrink-0" />
-                      <span className="truncate">End-to-end encrypted</span>
+                  </div>
+                </div>
+              </button>
+            ) : (
+              <>
+                <div className="shrink-0">
+                  {conversation.avatarUrl ? (
+                    <img
+                      src={conversation.avatarUrl}
+                      alt={conversation.name}
+                      className="w-9 h-9 shrink-0 rounded-full object-cover border border-[var(--bevel-top)]"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 shrink-0 rounded-full bg-[var(--elevated)] border border-[var(--bevel-top)] flex items-center justify-center font-mono text-xs font-medium text-[var(--text-primary)]">
+                      {conversation.initials}
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 flex flex-col justify-center">
+                  <h2
+                    title={conversation.name}
+                    className="text-[15px] font-semibold leading-tight truncate text-[var(--text-primary)]"
+                  >
+                    {conversation.name}
+                  </h2>
+                  <div className="text-[11px] leading-tight truncate flex items-center gap-1.5 mt-0.5 whitespace-nowrap overflow-hidden">
+                    <span
+                      className={
+                        conversation.online
+                          ? "text-[#10B981] font-medium shrink-0"
+                          : "text-[var(--text-muted)] shrink-0"
+                      }
+                    >
+                      {conversation.online ? "Online" : "Offline"}
                     </span>
-                  </>
-                )}
-              </div>
-            </div>
+                    {conversation.otherUserPublicKey && (
+                      <>
+                        <span aria-hidden="true" className="text-[var(--text-muted)] shrink-0">
+                          •
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[var(--text-muted)] min-w-0 truncate">
+                          <Lock className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">End-to-end encrypted</span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">

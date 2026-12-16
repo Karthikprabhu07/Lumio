@@ -48,7 +48,9 @@ import {
   startPrivateChatRequest,
   toggleMuteConversationRequest,
   updateGroupAdminRequest,
+  updateGroupRequest,
   uploadAttachmentRequest,
+  uploadGroupAvatarRequest,
 } from "./services/chatService";
 
 const OPTIMISTIC_SEND_TIMEOUT_MS = 10000;
@@ -869,6 +871,21 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       }
     };
 
+    const handleConversationRemoved = ({ conversationId } = {}) => {
+      if (!conversationId) return;
+      setConversations((prev) => {
+        const next = prev.filter((c) => c.id !== conversationId);
+        setSelectedId((curr) =>
+          curr === conversationId ? next[0]?.id || null : curr
+        );
+        return next;
+      });
+      if (String(selectedIdRef.current || "") === String(conversationId)) {
+        setMobileShowChat(false);
+        setInfoOpen(false);
+      }
+    };
+
     socket.on("chat:receive", handleReceive);
     socket.on("chat:delivered", handleDelivered);
     socket.on("chat:read", handleRead);
@@ -878,6 +895,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     socket.on("chat:stopTyping", handleStopTyping);
     socket.on("notification:new", handleNotificationNew);
     socket.on("conversation:updated", handleConversationUpdated);
+    socket.on("conversation:removed", handleConversationRemoved);
 
     return () => {
       socket.off("chat:receive", handleReceive);
@@ -889,6 +907,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
       socket.off("chat:stopTyping", handleStopTyping);
       socket.off("notification:new", handleNotificationNew);
       socket.off("conversation:updated", handleConversationUpdated);
+      socket.off("conversation:removed", handleConversationRemoved);
     };
   }, [
     socket,
@@ -1443,21 +1462,39 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
     loadConversations().catch(() => {});
   };
 
+  const handleUpdateGroup = async (conversationId, payload) => {
+    const data = await updateGroupRequest(conversationId, payload);
+    if (data.conversation) {
+      upsertConversation(await hydrateConversationPreview(data.conversation));
+    }
+  };
+
+  const handleUploadGroupAvatar = async (conversationId, file) => {
+    const data = await uploadGroupAvatarRequest(conversationId, file);
+    if (data.conversation) {
+      upsertConversation(await hydrateConversationPreview(data.conversation));
+    }
+  };
+
   const handleAddMembers = async (conversationId, memberIds) => {
     const data = await addGroupMembersRequest(conversationId, memberIds);
-    upsertConversation(data.conversation);
+    if (data.conversation) {
+      upsertConversation(await hydrateConversationPreview(data.conversation));
+    }
   };
 
   const handleRemoveMember = async (conversationId, memberId) => {
     const data = await removeGroupMemberRequest(conversationId, memberId);
     if (data.conversation) {
-      upsertConversation(data.conversation);
+      upsertConversation(await hydrateConversationPreview(data.conversation));
     }
   };
 
   const handleToggleAdmin = async (conversationId, memberId, isAdmin) => {
     const data = await updateGroupAdminRequest(conversationId, memberId, isAdmin);
-    upsertConversation(data.conversation);
+    if (data.conversation) {
+      upsertConversation(await hydrateConversationPreview(data.conversation));
+    }
   };
 
   const handleLeaveGroup = async (conversationId) => {
@@ -1609,6 +1646,7 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
                 onStopTyping={handleComposerStopTyping}
                 onLoadOlder={handleLoadOlderMessages}
                 onBackMobile={() => setMobileShowChat(false)}
+                onOpenInfo={() => setInfoOpen(true)}
                 onToggleInfo={() => setInfoOpen((prev) => !prev)}
                 onInviteMember={() => {
                   setInfoOpen(true);
@@ -1627,6 +1665,8 @@ function DashboardWorkspace({ initialTab = "inbox" }) {
               isOpen={infoOpen}
               inviteOpenSignal={inviteOpenSignal}
               onClose={() => setInfoOpen(false)}
+              onUpdateGroup={handleUpdateGroup}
+              onUploadGroupAvatar={handleUploadGroupAvatar}
               onAddMembers={handleAddMembers}
               onRemoveMember={handleRemoveMember}
               onToggleAdmin={handleToggleAdmin}

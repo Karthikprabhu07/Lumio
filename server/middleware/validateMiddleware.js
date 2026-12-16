@@ -166,7 +166,7 @@ export const validateCreateGroup = (req, _res, next) => {
 };
 
 export const validateGroupUpdate = (req, _res, next) => {
-  const { name, description } = req.body || {};
+  const { name, description, avatar } = req.body || {};
   const updates = {};
 
   if (name !== undefined) {
@@ -181,6 +181,27 @@ export const validateGroupUpdate = (req, _res, next) => {
       return next(new AppError("Group description cannot exceed 300 characters", 400));
     }
     updates.description = description.trim();
+  }
+
+  if (avatar !== undefined) {
+    if (typeof avatar === "string") {
+      const trimmedUrl = avatar.trim();
+      if (trimmedUrl && !/^https?:\/\/\S+$/i.test(trimmedUrl)) {
+        return next(new AppError("Group avatar must be a valid HTTP(S) URL", 400));
+      }
+      updates.avatar = { url: trimmedUrl, publicId: "" };
+    } else if (avatar && typeof avatar === "object" && !Array.isArray(avatar)) {
+      const rawUrl = typeof avatar.url === "string" ? avatar.url.trim() : "";
+      if (rawUrl && !/^https?:\/\/\S+$/i.test(rawUrl)) {
+        return next(new AppError("Group avatar URL must be a valid HTTP(S) URL", 400));
+      }
+      updates.avatar = {
+        url: rawUrl,
+        publicId: typeof avatar.publicId === "string" ? avatar.publicId.trim() : "",
+      };
+    } else {
+      return next(new AppError("Invalid group avatar payload", 400));
+    }
   }
 
   if (Object.keys(updates).length === 0) {

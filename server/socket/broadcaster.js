@@ -133,3 +133,21 @@ export const broadcastConversationUpdated = (participantIds = [], conversationId
   }
   emitter.emit("conversation:updated", { conversationId });
 };
+
+export const broadcastConversationRemoved = (
+  targetUserIds = [],
+  conversationId,
+  removedMemberId = null
+) => {
+  const io = getIO();
+  if (!io || !targetUserIds.length) return;
+
+  let emitter = io;
+  for (const uid of targetUserIds) {
+    emitter = emitter.to(`user:${uid}`);
+  }
+  emitter.emit("conversation:removed", {
+    conversationId,
+    ...(removedMemberId && { removedMemberId }),
+  });
+};

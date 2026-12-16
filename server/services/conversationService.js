@@ -5,6 +5,7 @@ import User from "../models/User.js";
 import { AppError } from "../middleware/errorMiddleware.js";
 import { formatShortTime, isValidObjectId } from "../utils/chatHelpers.js";
 import { formatConversation } from "../utils/chatSerializers.js";
+import { uploadAvatarToCloudinary } from "./cloudinaryService.js";
 
 const PARTICIPANT_FIELDS = "name username email bio avatar presence lastSeen publicKey";
 
@@ -284,10 +285,18 @@ export const createGroupConversation = async (
   return getConversationDetails(conv._id.toString(), currentUserId);
 };
 
+const canManageGroupConversation = (conv, userId) => {
+  if (!conv) return false;
+  if (!Array.isArray(conv.admins) || conv.admins.length === 0) {
+    return true;
+  }
+  return conv.admins.some((id) => id.toString() === userId.toString());
+};
+
 export const updateGroupMetadata = async (
   conversationId,
   currentUserId,
-  { name, description }
+  { name, description, avatar }
 ) => {
   const conv = await assertConversationMember(conversationId, currentUserId);
 
@@ -295,13 +304,38 @@ export const updateGroupMetadata = async (
     throw new AppError("Metadata updates are only supported for group conversations", 400);
   }
 
-  const isAdmin = conv.admins.some((id) => id.toString() === currentUserId.toString());
-  if (!isAdmin) {
+  if (!canManageGroupConversation(conv, currentUserId)) {
     throw new AppError("Only group admins can update group details", 403);
   }
 
   if (name !== undefined) conv.name = name.trim();
   if (description !== undefined) conv.description = description.trim();
+  if (avatar !== undefined) {
+    conv.avatar = {
+      url: avatar.url || "",
+      publicId: avatar.publicId || "",
+    };
+  }
+  await conv.save();
+
+  return getConversationDetails(conversationId, currentUserId);
+};
+
+export const updateGroupAvatarFile = async (conversationId, currentUserId, file) => {
+  const conv = await assertConversationMember(conversationId, currentUserId);
+
+  if (conv.type !== "group") {
+    throw new AppError("Group avatar updates are only supported for group conversations", 400);
+  }
+
+  if (!canManageGroupConversation(conv, currentUserId)) {
+    throw new AppError("Only group admins can update the group photo", 403);
+  }
+
+  const uploaded = await uploadAvatarToCloudinary(file, conv.avatar?.publicId || "", {
+    isGroup: true,
+  });
+  conv.avatar = uploaded;
   await conv.save();
 
   return getConversationDetails(conversationId, currentUserId);
@@ -314,8 +348,7 @@ export const addGroupMembers = async (conversationId, currentUserId, memberIds) 
     throw new AppError("Cannot add members to a private conversation", 400);
   }
 
-  const isAdmin = conv.admins.some((id) => id.toString() === currentUserId.toString());
-  if (!isAdmin) {
+  if (!canManageGroupConversation(conv, currentUserId)) {
     throw new AppError("Only group admins can add members", 403);
   }
 
@@ -375,15 +408,18 @@ export const removeGroupMember = async (
   const meId = currentUserId.toString();
   const targetId = targetMemberId.toString();
   const isSelf = meId === targetId;
-  const isAdmin = conv.admins.some((id) => id.toString() === meId);
 
-  if (!isSelf && !isAdmin) {
+  if (!isSelf && !canManageGroupConversation(conv, currentUserId)) {
     throw new AppError("Only group admins can remove other members", 403);
   }
 
   const targetExists = conv.participants.some((id) => id.toString() === targetId);
   if (!targetExists) {
     throw new AppError("User is not a member of this group", 404);
+  }
+
+  if (!isSelf && conv.participants.length <= 1) {
+    throw new AppError("Cannot remove the last remaining member", 400);
   }
 
   conv.participants = conv.participants.filter((id) => id.toString() !== targetId);
@@ -395,7 +431,7 @@ export const removeGroupMember = async (
       Notification.deleteMany({ conversation: conv._id }),
       Conversation.deleteOne({ _id: conv._id }),
     ]);
-    return { deleted: true, left: isSelf, conversationId };
+    return { deleted: true, left: isSelf, conversationId, remainingParticipantIds: [] };
   }
 
   if (conv.admins.length === 0) {
@@ -405,7 +441,12 @@ export const removeGroupMember = async (
   await conv.save();
 
   if (isSelf) {
-    return { deleted: false, left: true, conversationId };
+    return {
+      deleted: false,
+      left: true,
+      conversationId,
+      remainingParticipantIds: conv.participants.map((id) => id.toString()),
+    };
   }
 
   const conversation = await getConversationDetails(conversationId, currentUserId);

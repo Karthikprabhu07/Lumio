@@ -26,11 +26,10 @@ import {
 } from "../utils/notificationManager";
 
 const SECTIONS = [
-  "Profile",
-  "Appearance",
-  "Notifications",
-  "Privacy & Connect Code",
-  "Account",
+  { id: "Profile", label: "Profile", title: "Profile", targetId: "settings-sec-profile" },
+  { id: "Theme", label: "Theme", title: "Appearance", targetId: "settings-sec-appearance" },
+  { id: "Alerts", label: "Alerts", title: "Notifications", targetId: "settings-sec-notifications" },
+  { id: "Privacy", label: "Privacy", title: "Privacy & Connect Code", targetId: "settings-sec-privacy-connect-code" },
 ];
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -166,9 +165,8 @@ export default function SettingsPage({ currentUser }) {
   };
 
   const handleSectionSelect = (sec) => {
-    setActiveSection(sec);
-    const id = `settings-sec-${sec.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActiveSection(sec.id);
+    document.getElementById(sec.targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleSave = async (e) => {
@@ -252,34 +250,37 @@ export default function SettingsPage({ currentUser }) {
   };
 
   const e2eeActive = hasLocalE2EEKeys(activeUser?.id);
+  const currentSectionMeta = SECTIONS.find((s) => s.id === activeSection) || SECTIONS[0];
 
   return (
-    <div className="flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col md:flex-row h-full overflow-hidden transition-colors duration-200">
-      <aside className="w-full md:w-60 border-b md:border-b-0 md:border-r border-[var(--bevel-bottom)] p-2.5 md:p-3 flex md:flex-col gap-1 overflow-x-auto shrink-0 bg-[var(--elevated)]/45">
-        {SECTIONS.map((sec) => (
-          <button
-            key={sec}
-            type="button"
-            onClick={() => handleSectionSelect(sec)}
-            className={`min-h-[40px] md:min-h-0 px-3 py-2 rounded-lg text-xs font-medium text-left whitespace-nowrap transition cursor-pointer border-t border-l border-r border-b ${
-              activeSection === sec
-                ? "quartz-facet bg-[var(--hover-surface)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] text-[var(--text-primary)] font-semibold"
-                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
-            }`}
-          >
-            {sec}
-          </button>
-        ))}
+    <div className="flex-1 quartz-panel md:rounded-xl md:quartz-chamfer border-0 md:border flex flex-col md:flex-row h-full w-full max-w-full overflow-hidden transition-colors duration-200">
+      <aside className="w-full md:w-60 border-b md:border-b-0 md:border-r border-[var(--bevel-bottom)] px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 md:p-3 bg-[var(--elevated)]/45 shrink-0">
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl w-full bg-[var(--panel-solid)] border border-[var(--bevel-bottom)] md:border-0 md:bg-transparent md:p-0 md:flex md:flex-col md:gap-1">
+          {SECTIONS.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => handleSectionSelect(sec)}
+              className={`min-h-[38px] md:min-h-0 px-2 md:px-3 py-2 rounded-lg text-xs font-medium text-center md:text-left truncate transition cursor-pointer border-t border-l border-r border-b ${
+                activeSection === sec.id
+                  ? "quartz-facet bg-[var(--hover-surface)] border-t-[var(--bevel-top)] border-l-[var(--bevel-top)] border-r-[var(--bevel-bottom)] border-b-[var(--bevel-bottom)] text-[var(--text-primary)] font-semibold"
+                  : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+              }`}
+            >
+              {sec.label}
+            </button>
+          ))}
+        </div>
       </aside>
 
       <form
         onSubmit={handleSave}
-        className="flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-6"
+        className="flex-1 w-full max-w-full overflow-y-auto overflow-x-hidden px-3 py-4 sm:p-8 lg:p-10 pb-28 md:pb-10 space-y-6"
       >
         <div className="max-w-2xl space-y-6">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-secondary)] font-medium">
-              {activeSection}
+              {currentSectionMeta.title}
             </p>
             <h2 className="text-2xl sm:text-3xl font-semibold mt-1 text-[var(--text-primary)] tracking-tight">
               Settings &amp; Preferences
@@ -512,9 +513,9 @@ export default function SettingsPage({ currentUser }) {
               </span>
             </div>
 
-            <div className="divide-y divide-[var(--bevel-bottom)] border border-[var(--bevel-bottom)] rounded-lg bg-[var(--panel-solid)]">
-              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
-                <div className="min-w-0">
+            <div className="divide-y divide-[var(--bevel-bottom)] border border-[var(--bevel-bottom)] rounded-lg bg-[var(--panel-solid)] overflow-hidden">
+              <div className="flex items-center justify-between gap-3 w-full py-3.5 px-3.5 sm:px-4">
+                <div className="flex-1 min-w-0 pr-2">
                   <p className="text-sm font-medium text-[var(--text-primary)]">
                     System / Push Notifications
                   </p>
@@ -522,7 +523,7 @@ export default function SettingsPage({ currentUser }) {
                     Show OS notifications + in-app Quartz alerts for incoming messages.
                   </p>
                   {(notifHint || (systemNotifEnabled && notifPermission === "denied")) && (
-                    <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                    <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1 break-words">
                       {notifHint ||
                         "Blocked in browser site settings — in-app Quartz banner & chime alerts remain active."}
                     </p>
@@ -576,60 +577,57 @@ export default function SettingsPage({ currentUser }) {
                 return (
                   <div
                     key={key}
-                    className="px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap"
+                    className="flex items-center justify-between gap-3 w-full py-3.5 px-3.5 sm:px-4"
                   >
-                    <div className="min-w-0">
+                    <div className="flex-1 min-w-0 pr-2">
                       <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
                       <p className="text-xs text-[var(--text-secondary)]">{sub}</p>
                     </div>
-                    <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-                      {key === "soundAlerts" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => playIncomingChime({ force: true })}
-                            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-primary)] font-mono text-[10px] uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition"
-                          >
-                            <Volume2 className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                            <span>Test Chime</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleSendTestNotification}
-                            disabled={testingNotif}
-                            className="min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-lg bg-[var(--elevated)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] disabled:opacity-60 text-[var(--text-primary)] font-mono text-[10px] uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition"
-                          >
-                            <Bell className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-                            <span>
-                              {testingNotif ? "Sending..." : "Send Test Notification"}
-                            </span>
-                          </button>
-                        </>
-                      )}
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={enabled}
-                        aria-label={label}
-                        onClick={() => toggleSetting(key)}
-                        className={`w-11 h-6 rounded-full p-0.5 transition cursor-pointer shrink-0 ${
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      aria-label={label}
+                      onClick={() => toggleSetting(key)}
+                      className={`w-11 h-6 rounded-full p-0.5 transition cursor-pointer shrink-0 ${
+                        enabled
+                          ? "bg-[var(--action-bg)] border border-[var(--action-bg)]"
+                          : "bg-[var(--hover-surface)] border border-[var(--bevel-top)]"
+                      }`}
+                    >
+                      <span
+                        className={`block w-4.5 h-4.5 rounded-full transition-transform ${
                           enabled
-                            ? "bg-[var(--action-bg)] border border-[var(--action-bg)]"
-                            : "bg-[var(--hover-surface)] border border-[var(--bevel-top)]"
+                            ? "translate-x-5 bg-[var(--action-ink)]"
+                            : "translate-x-0 bg-[var(--text-secondary)]"
                         }`}
-                      >
-                        <span
-                          className={`block w-4.5 h-4.5 rounded-full transition-transform ${
-                            enabled
-                              ? "translate-x-5 bg-[var(--action-ink)]"
-                              : "translate-x-0 bg-[var(--text-secondary)]"
-                          }`}
-                        />
-                      </button>
-                    </div>
+                      />
+                    </button>
                   </div>
                 );
               })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full mt-3">
+              <button
+                type="button"
+                onClick={() => playIncomingChime({ force: true })}
+                className="w-full text-xs font-medium py-2.5 px-3 rounded-xl truncate bg-[var(--panel-solid)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] text-[var(--text-primary)] inline-flex items-center justify-center gap-2 cursor-pointer transition"
+              >
+                <Volume2 className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                <span className="truncate">Test Chime</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSendTestNotification}
+                disabled={testingNotif}
+                className="w-full text-xs font-medium py-2.5 px-3 rounded-xl truncate bg-[var(--panel-solid)] border-t border-l border-[var(--bevel-top)] border-r border-b border-[var(--bevel-bottom)] hover:bg-[var(--hover-surface)] disabled:opacity-60 text-[var(--text-primary)] inline-flex items-center justify-center gap-2 cursor-pointer transition"
+              >
+                <Bell className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
+                <span className="truncate">
+                  {testingNotif ? "Sending..." : "Send Test Notification"}
+                </span>
+              </button>
             </div>
           </section>
 

@@ -4,6 +4,7 @@ import {
   createOrGetPrivateConversation,
   createGroupConversation,
   updateGroupMetadata,
+  updateGroupAvatarFile,
   addGroupMembers,
   removeGroupMember,
   setGroupAdminStatus,
@@ -11,6 +12,7 @@ import {
 } from "../services/conversationService.js";
 import { markMessagesRead } from "../services/messageService.js";
 import {
+  broadcastConversationRemoved,
   broadcastConversationUpdated,
   broadcastMessagesRead,
 } from "../socket/broadcaster.js";
@@ -109,6 +111,26 @@ export const updateGroup = async (req, res, next) => {
   }
 };
 
+export const uploadGroupAvatar = async (req, res, next) => {
+  try {
+    const conversation = await updateGroupAvatarFile(
+      req.params.conversationId,
+      req.user.id,
+      req.file
+    );
+    broadcastConversationUpdated(
+      getParticipantIdsFromFormatted(conversation),
+      conversation.id
+    );
+    res.status(200).json({
+      success: true,
+      conversation,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const addMembers = async (req, res, next) => {
   try {
     const conversation = await addGroupMembers(
@@ -131,18 +153,21 @@ export const addMembers = async (req, res, next) => {
 
 export const removeMember = async (req, res, next) => {
   try {
+    const targetMemberId = req.params.memberId || req.body?.memberId || "";
     const result = await removeGroupMember(
       req.params.conversationId,
       req.user.id,
-      req.params.memberId
+      targetMemberId
     );
-    const notifyIds = Array.from(
-      new Set([
-        ...getParticipantIdsFromFormatted(result.conversation),
-        req.params.memberId,
-      ])
+    const remainingIds = getParticipantIdsFromFormatted(result.conversation);
+    if (remainingIds.length > 0) {
+      broadcastConversationUpdated(remainingIds, req.params.conversationId);
+    }
+    broadcastConversationRemoved(
+      [String(targetMemberId)],
+      req.params.conversationId,
+      String(targetMemberId)
     );
-    broadcastConversationUpdated(notifyIds, req.params.conversationId);
     res.status(200).json({
       success: true,
       ...result,
@@ -159,9 +184,14 @@ export const leaveGroup = async (req, res, next) => {
       req.user.id,
       req.user.id
     );
+    if (Array.isArray(result.remainingParticipantIds) && result.remainingParticipantIds.length > 0) {
+      broadcastConversationUpdated(result.remainingParticipantIds, req.params.conversationId);
+    }
     res.status(200).json({
       success: true,
-      ...result,
+      deleted: result.deleted,
+      left: result.left,
+      conversationId: result.conversationId,
     });
   } catch (error) {
     next(error);
@@ -175,6 +205,10 @@ export const updateMemberAdmin = async (req, res, next) => {
       req.user.id,
       req.params.memberId,
       req.validatedMakeAdmin
+    );
+    broadcastConversationUpdated(
+      getParticipantIdsFromFormatted(conversation),
+      conversation.id
     );
     res.status(200).json({
       success: true,

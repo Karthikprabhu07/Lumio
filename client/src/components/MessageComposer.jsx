@@ -20,6 +20,21 @@ const ALLOWED_FILE_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ]);
 
+const MAX_TEXTAREA_HEIGHT = 112;
+
+function resizeTextarea(el, reset = false) {
+  if (!el) return;
+  if (reset || !el.value) {
+    el.style.height = "40px";
+    el.style.overflowY = "hidden";
+    return;
+  }
+  el.style.height = "auto";
+  const nextHeight = Math.min(Math.max(el.scrollHeight, 40), MAX_TEXTAREA_HEIGHT);
+  el.style.height = `${nextHeight}px`;
+  el.style.overflowY = el.scrollHeight > MAX_TEXTAREA_HEIGHT ? "auto" : "hidden";
+}
+
 function formatBytes(bytes = 0) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
@@ -55,10 +70,7 @@ export default function MessageComposer({
       setSelectedFile(null);
       setError("");
       requestAnimationFrame(() => {
-        if (textareaRef.current) {
-          textareaRef.current.style.height = "auto";
-          textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 128)}px`;
-        }
+        resizeTextarea(textareaRef.current);
       });
     }
   }, [editingMessage]);
@@ -66,9 +78,7 @@ export default function MessageComposer({
   useEffect(() => {
     setSelectedFile(null);
     setError("");
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-    }
+    resizeTextarea(textareaRef.current, true);
     return () => {
       if (stopTypingTimerRef.current) {
         clearTimeout(stopTypingTimerRef.current);
@@ -91,9 +101,7 @@ export default function MessageComposer({
   const handleChange = (e) => {
     const value = e.target.value;
     setText(value);
-
-    e.target.style.height = "auto";
-    e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
+    resizeTextarea(e.target);
 
     if (editingMessage) return;
 
@@ -159,9 +167,7 @@ export default function MessageComposer({
     // Instant 0ms optimistic send for plain text messages
     if (!editingMessage && !fileToSend) {
       setText("");
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
-      }
+      resizeTextarea(textareaRef.current, true);
       playSendTick();
       onSendMessage({ text: trimmed, file: null });
       return;
@@ -175,9 +181,7 @@ export default function MessageComposer({
       }
       setText("");
       setSelectedFile(null);
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
-      }
+      resizeTextarea(textareaRef.current, true);
     } catch (err) {
       setError(err.message || "Failed to send message");
     } finally {
@@ -257,7 +261,10 @@ export default function MessageComposer({
               type="button"
               onClick={() => {
                 onCancelContext();
-                if (editingMessage) setText("");
+                if (editingMessage) {
+                  setText("");
+                  resizeTextarea(textareaRef.current, true);
+                }
               }}
               aria-label="Cancel context"
               className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
@@ -333,8 +340,8 @@ export default function MessageComposer({
             value={text}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
-            placeholder={`Message ${recipientName}...`}
-            className="flex-1 min-w-0 max-h-32 py-2 px-1.5 text-[16px] sm:text-[14px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] bg-transparent resize-none focus:outline-none"
+            placeholder="Message..."
+            className="flex-1 min-w-0 min-h-[40px] max-h-[112px] overflow-hidden py-2 px-1.5 text-[16px] sm:text-[14px] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] bg-transparent resize-none focus:outline-none"
           />
 
           <button
